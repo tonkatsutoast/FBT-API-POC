@@ -1,0 +1,303 @@
+{
+  "updatedAt": "2026-12-02T19:50:58.480Z",
+  "createdAt": "2026-12-02T19:39:11.925Z",
+  "id": "mHLMoh9BIVaCpcUr",
+  "name": "csv.write_line_item",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "rows_json"
+            },
+            {
+              "name": "file_name"
+            },
+            {
+              "name": "drive_folder_id"
+            },
+            {
+              "name": "row_count"
+            }
+          ]
+        }
+      },
+      "id": "7b1cdd03-99fe-4d88-b803-5db711db25f2",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -608,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = $('When Executed by Another Workflow').first().json;\nconst rows = JSON.parse(t.rows_json || '[]');\nreturn rows.map(row => ({ json: row }));"
+      },
+      "id": "8e8bce5d-c998-4c5e-858f-7b8a44e0d627",
+      "name": "Parse Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -384,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "=name = '{{ $('When Executed by Another Workflow').first().json.file_name }}' and mimeType = 'text/csv' and '{{ $('When Executed by Another Workflow').first().json.drive_folder_id }}' in parents and trashed = false",
+        "limit": 10,
+        "filter": {},
+        "options": {}
+      },
+      "id": "40861252-b08f-4d2f-8d19-66db5d41e4d1",
+      "name": "Search Existing CSV",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -176,
+        64
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleApi": {
+          "id": "8Hb5KOzG2Epo9CcF",
+          "name": "n8n Google Drive Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a505f453-ac0c-4a31-886a-730fb51b1c1c",
+              "leftValue": "={{ !!$json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b289e131-964a-4d17-84bf-e4aa1f51c8eb",
+      "name": "File Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        64,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = $('When Executed by Another Workflow').first().json;\nconst f = $input.first().json;\nreturn [{ json: { uploaded: true, existing: true, file_id: f.id ?? null, file_name: t.file_name, folder_id: t.drive_folder_id, row_count: Number(t.row_count ?? 0) } }];"
+      },
+      "id": "f1098655-d636-4dc5-b18c-9b8ac4462deb",
+      "name": "Return Existing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "delimiter": ",",
+          "fileName": "={{ $('When Executed by Another Workflow').first().json.file_name }}",
+          "headerRow": true
+        }
+      },
+      "id": "d9bda2c8-c237-4f3a-8dc7-6a47e4d85a7e",
+      "name": "Create CSV Data File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "name": "={{ $('When Executed by Another Workflow').first().json.file_name }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $('When Executed by Another Workflow').first().json.drive_folder_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "782a20a4-c6cf-43b2-830f-b65b295ac569",
+      "name": "Upload CSV",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        496,
+        160
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "8Hb5KOzG2Epo9CcF",
+          "name": "n8n Google Drive Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = $('When Executed by Another Workflow').first().json;\nconst f = $input.first().json;\nreturn [{ json: { uploaded: true, existing: false, file_id: f.id ?? null, file_name: t.file_name, folder_id: t.drive_folder_id, row_count: Number(t.row_count ?? 0) } }];"
+      },
+      "id": "f507d41e-7f9a-43eb-8717-a7a117158796",
+      "name": "Return Uploaded",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Parse Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Rows": {
+      "main": [
+        [
+          {
+            "node": "Search Existing CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Existing CSV": {
+      "main": [
+        [
+          {
+            "node": "File Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File Exists?": {
+      "main": [
+        [
+          {
+            "node": "Return Existing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create CSV Data File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create CSV Data File": {
+      "main": [
+        [
+          {
+            "node": "Upload CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload CSV": {
+      "main": [
+        [
+          {
+            "node": "Return Uploaded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "d4e1012e-6b42-4eee-80e5-b2195725ea8b",
+  "activeVersionId": "d4e1012e-6b42-4eee-80e5-b2195725ea8b",
+  "versionCounter": 3,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-02T19:39:11.930Z",
+      "createdAt": "2026-12-02T19:39:11.930Z",
+      "role": "workflow:owner",
+      "workflowId": "mHLMoh9BIVaCpcUr",
+      "projectId": "9gOu1DNGjYVeCAaR",
+      "project": {
+        "updatedAt": "2026-09-30T17:43:09.124Z",
+        "createdAt": "2026-09-30T17:41:53.765Z",
+        "id": "9gOu1DNGjYVeCAaR",
+        "name": "Daniel Shen <daniel@kitetags.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "0493bab2-90ea-40d1-b295-c05f2b6df92c"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version d4e1012e",
+    "description": ""
+  }
+}

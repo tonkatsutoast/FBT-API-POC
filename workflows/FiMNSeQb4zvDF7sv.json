@@ -1,0 +1,1141 @@
+{
+  "updatedAt": "2026-12-02T21:13:42.965Z",
+  "createdAt": "2026-12-02T19:39:40.647Z",
+  "id": "FiMNSeQb4zvDF7sv",
+  "name": "order.files",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "idem_key"
+            },
+            {
+              "name": "order_id"
+            },
+            {
+              "name": "customer_reference_number"
+            },
+            {
+              "name": "so_number"
+            },
+            {
+              "name": "job_name"
+            },
+            {
+              "name": "parent_folder_id"
+            },
+            {
+              "name": "existing_folder_id"
+            },
+            {
+              "name": "upload_status"
+            },
+            {
+              "name": "line_items_json"
+            },
+            {
+              "name": "request_id"
+            }
+          ]
+        }
+      },
+      "id": "318d6373-f4ba-4be4-8838-40a474e56610",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -448,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = $('When Executed by Another Workflow').first().json;\nconst safe = (v) => String(v ?? '').replace(/[\\/\\\\:*?\"<>|']/g, '-').replace(/\\s+/g, ' ').trim();\nreturn [{ json: { folder_name: `${safe(t.so_number)} Order ${safe(t.customer_reference_number)} To ${safe(t.job_name)}` } }];"
+      },
+      "id": "f28b32c3-9774-4cee-8ea9-3f6ef8e275c4",
+      "name": "Build Folder Name",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -208,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "78556729-529a-48f6-9fc4-642f5d7d1317",
+              "leftValue": "={{ !!$('When Executed by Another Workflow').first().json.existing_folder_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0a985196-8483-41f9-b8e3-b0197adda4a6",
+      "name": "Existing Folder?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        32,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d7e8a491-a990-4a0a-96b9-7daacf242596",
+              "name": "folder_id",
+              "value": "={{ $('When Executed by Another Workflow').first().json.existing_folder_id }}",
+              "type": "string"
+            },
+            {
+              "id": "e49b3d9f-8033-4112-ac0e-1aff685bc306",
+              "name": "folder_name",
+              "value": "={{ $('Build Folder Name').first().json.folder_name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "16161a47-47b9-41dd-ad57-57c478c5f7ff",
+      "name": "Set Existing Folder",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        240,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = $('When Executed by Another Workflow').first().json;\nconst f = $('Build Folder Name').first().json;\nconst esc = (v) => String(v ?? '').replace(/\\\\/g, '\\\\\\\\').replace(/'/g, \"\\\\'\");\nreturn [{ json: { query: `name = '${esc(f.folder_name)}' and mimeType = 'application/vnd.google-apps.folder' and '${t.parent_folder_id}' in parents and trashed = false` } }];"
+      },
+      "id": "14bcdf02-b04d-4181-a3d9-a1a698ee5250",
+      "name": "Build Folder Query",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "={{ $json.query }}",
+        "limit": 10,
+        "filter": {},
+        "options": {}
+      },
+      "id": "26fc5f67-2a21-4274-a6cb-c6b2f849c7bd",
+      "name": "Search Order Folder",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        464,
+        144
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleApi": {
+          "id": "8Hb5KOzG2Epo9CcF",
+          "name": "n8n Google Drive Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $('Build Folder Name').first().json;\nconst matches = $input.all().map(i => i.json).filter(x => x && x.id && x.name === f.folder_name);\nreturn [{ json: { folder_id: matches[0]?.id ?? null, folder_name: f.folder_name } }];"
+      },
+      "id": "a6a72729-c311-428a-995f-5ec5456a68b2",
+      "name": "Pick Exact Folder",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d6284c9f-87e4-40c0-918f-253ba29a3eae",
+              "leftValue": "={{ !!$json.folder_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "39332837-43b3-4107-b4f1-f498eea03afa",
+      "name": "Folder Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        912,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "73af5bf7-101f-4c7d-9bb9-bac65b307ce3",
+              "name": "folder_id",
+              "value": "={{ $('Pick Exact Folder').first().json.folder_id }}",
+              "type": "string"
+            },
+            {
+              "id": "042e4b59-2978-4752-979f-b1b0d5e997d1",
+              "name": "folder_name",
+              "value": "={{ $('Build Folder Name').first().json.folder_name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0585f50f-930c-455f-af30-aa67bbd828fa",
+      "name": "Set Found Folder",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1120,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "resource": "folder",
+        "name": "={{ $('Build Folder Name').first().json.folder_name }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $('When Executed by Another Workflow').first().json.parent_folder_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "35f12869-cf8d-4feb-af01-a2a825816e9d",
+      "name": "Create Order Folder",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        272
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "8Hb5KOzG2Epo9CcF",
+          "name": "n8n Google Drive Service Account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "={{ $('Build Folder Query').first().json.query }}",
+        "limit": 10,
+        "filter": {},
+        "options": {}
+      },
+      "id": "05fc481d-eb2a-4790-bd11-d582079890a5",
+      "name": "Search After Create Error",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1344,
+        512
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleApi": {
+          "id": "8Hb5KOzG2Epo9CcF",
+          "name": "n8n Google Drive Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $('Build Folder Name').first().json;\nconst matches = $input.all().map(i => i.json).filter(x => x && x.id && x.name === f.folder_name);\nreturn [{ json: { folder_id: matches[0]?.id ?? null, folder_name: f.folder_name } }];"
+      },
+      "id": "6a332805-5cc4-442d-9b39-3710f7b24a3c",
+      "name": "Pick Folder After Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "90861a8f-9056-42ab-988b-a728763eda6f",
+              "leftValue": "={{ !!$json.folder_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "569f0261-eff4-418c-8063-ab868d7a7cca",
+      "name": "Found After Error?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1792,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1e646a8-6185-49e0-8dcb-bcda803f556a",
+              "name": "folder_id",
+              "value": "={{ $('Pick Folder After Error').first().json.folder_id }}",
+              "type": "string"
+            },
+            {
+              "id": "aef4c718-e149-4366-815d-8932f1abc298",
+              "name": "folder_name",
+              "value": "={{ $('Build Folder Name').first().json.folder_name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1fe521c5-5dba-499f-b7f2-82a66609a313",
+      "name": "Set Recovered Folder",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2000,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "efc1472f-faa3-4031-ba94-6ec1f8ed0ac7",
+              "name": "folder_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "cfc13646-2a40-438f-a506-f4cd3f6d920d",
+              "name": "folder_name",
+              "value": "={{ $('Build Folder Name').first().json.folder_name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d686ad4e-d92a-4e73-a13f-84f60df08160",
+      "name": "Set Created Folder",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "order_ledger",
+          "mode": "name",
+          "cachedResultName": "order_ledger"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "idem_key",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.idem_key }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "drive_folder_id": "={{ $json.folder_id }}",
+            "drive_folder_name": "={{ $json.folder_name }}",
+            "last_error_code": "={{ '' }}",
+            "heartbeat_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "f5986108-87ba-4ab7-84c7-1af8b10d8b23",
+      "name": "Record Order Folder",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2224,
+        32
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "order_ledger",
+          "mode": "name",
+          "cachedResultName": "order_ledger"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "idem_key",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.idem_key }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "upload_status": "FAILED",
+            "last_error_code": "DRIVE_FOLDER_FAILED",
+            "heartbeat_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "84f1c2b9-0dcc-45b2-9cd0-dad4f0d710fd",
+      "name": "Record Folder Failure",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2000,
+        512
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = $('When Executed by Another Workflow').first().json;\nconst lineItems = JSON.parse(t.line_items_json || '[]');\nconst folderId = $('Record Order Folder').first().json.drive_folder_id;\nconst ref = String(t.customer_reference_number ?? '').trim();\nconst refSafe = ref.replace(/[\\/\\\\:*?\"<>|']/g, '-').replace(/\\s+/g, ' ').trim();\nconst files = [];\nfor (let i = 0; i < lineItems.length; i++) {\n  const li = lineItems[i] ?? {};\n  const rawRows = Array.isArray(li.personalizationData) ? li.personalizationData : [];\n  const rows = [];\n  for (const raw of rawRows) {\n    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;\n    const row = {};\n    for (const [key, value] of Object.entries(raw)) { if (key) row[key] = value ?? ''; }\n    if (Object.values(row).some(v => v !== '')) rows.push(row);\n  }\n  if (!rows.length) continue;\n  const columns = [];\n  const seen = new Set();\n  for (const row of rows) for (const key of Object.keys(row)) if (!seen.has(key)) { seen.add(key); columns.push(key); }\n  const normalized = rows.map(row => { const out = {}; for (const c of columns) out[c] = row[c] ?? ''; return out; });\n  const jobName = String(li.jobName ?? li.productNumber ?? li.sku ?? 'Order').trim();\n  const jobSafe = jobName.replace(/[\\/\\\\:*?\"<>|']/g, '-').replace(/\\s+/g, ' ').trim();\n  files.push({ json: {\n    line_item_index: i + 1,\n    jobName,\n    columns,\n    rows: normalized,\n    rows_json: JSON.stringify(normalized),\n    row_count: normalized.length,\n    file_name: `${refSafe}CustomerVariableDataFile${i + 1}-${jobSafe}.csv`,\n    drive_folder_id: folderId,\n    customer_reference_number: ref\n  }});\n}\nif (files.length === 0) {\n  return [{\n    json: {\n      file_name: null,\n      row_count: 0,\n      drive_folder_id: folderId,\n      customer_reference_number: ref\n    }\n  }];\n}\nreturn files;"
+      },
+      "id": "9281332c-bfff-4252-b624-338cbde2e2fb",
+      "name": "Prepare CSV Files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2448,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "80ac5270-434b-46dc-b947-a9020dba19fd",
+              "leftValue": "={{ !!$json.file_name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "889aa13a-76ac-48a8-8070-60a4acf688ca",
+      "name": "Has CSV Files?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2672,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9f715e6f-2a76-4183-97e2-d13b92b6ed1c",
+              "leftValue": "={{ ['DONE','SKIPPED'].includes(String($('Record Order Folder').first().json.upload_status ?? '')) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4b1472d3-8388-4a83-a146-feffe6099127",
+      "name": "Uploads Already Done?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2880,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "order_ledger",
+          "mode": "name",
+          "cachedResultName": "order_ledger"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "idem_key",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.idem_key }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "upload_status": "SKIPPED",
+            "last_error_code": "={{ '' }}",
+            "heartbeat_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "4c087fd6-d978-4de9-9441-cb842dc363bd",
+      "name": "Record Upload Complete (SKIPPED)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3104,
+        -96
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "e9b013b9-3884-4c75-a19b-2720a50c86a4",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3104,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mHLMoh9BIVaCpcUr",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/mHLMoh9BIVaCpcUr",
+          "cachedResultName": "csv.write_line_item"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "rows_json": "={{ $json.rows_json }}",
+            "file_name": "={{ $json.file_name }}",
+            "drive_folder_id": "={{ $json.drive_folder_id }}",
+            "row_count": "={{ $json.row_count }}"
+          },
+          "matchingColumns": []
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "800b732d-b751-439e-931a-c3ae1c1e1b60",
+      "name": "Call 'csv.write_line_item'",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        3328,
+        144
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "order_ledger",
+          "mode": "name",
+          "cachedResultName": "order_ledger"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "idem_key",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.idem_key }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "upload_status": "FAILED",
+            "last_error_code": "UPLOAD_FAILED",
+            "heartbeat_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "65df1580-9ff6-4699-9953-07c4a683605a",
+      "name": "Record Upload Failure",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3552,
+        272
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "order_ledger",
+          "mode": "name",
+          "cachedResultName": "order_ledger"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "idem_key",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.idem_key }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "upload_status": "DONE",
+            "last_error_code": "={{ '' }}",
+            "heartbeat_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "28f94358-2283-4c34-b244-71147da8c5c8",
+      "name": "Record Upload Complete (DONE)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3552,
+        32
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const files = $('Prepare CSV Files').all().map(i => i.json).filter(f => f && f.file_name);\nlet status = null;\ntry { status = $('Record Upload Complete (DONE)').first().json.upload_status; } catch {}\nif (!status) { try { status = $('Record Upload Complete (SKIPPED)').first().json.upload_status; } catch {} }\nif (!status) { try { status = $('Record Order Folder').first().json.upload_status; } catch {} }\nlet row = {};\ntry { row = $('Record Order Folder').first().json; } catch {}\nreturn [{ json: {\n  outcome: 'done',\n  upload_status: status ?? 'DONE',\n  drive_folder_id: row.drive_folder_id ?? null,\n  drive_folder_name: row.drive_folder_name ?? null,\n  csv_file_count: files.length,\n  csv_row_count: files.reduce((s, f) => s + Number(f.row_count ?? 0), 0),\n  error: null\n} }];"
+      },
+      "id": "032dd159-f882-4add-9c61-5f8ca5f8a3e0",
+      "name": "Return Done",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3760,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = $('When Executed by Another Workflow').first().json;\nlet row = {};\ntry { row = $('Record Folder Failure').first().json; } catch {}\ntry { if (!row.drive_folder_id) row = $('Record Upload Failure').first().json; } catch {}\nlet files = [];\ntry { files = $('Prepare CSV Files').all().map(i => i.json).filter(f => f && f.file_name); } catch {}\nreturn [{ json: {\n  outcome: 'upload_pending',\n  upload_status: 'FAILED',\n  drive_folder_id: row.drive_folder_id ?? t.existing_folder_id ?? null,\n  drive_folder_name: row.drive_folder_name ?? null,\n  csv_file_count: files.length,\n  csv_row_count: files.reduce((s, f) => s + Number(f.row_count ?? 0), 0),\n  error: 'file fulfillment failed'\n} }];"
+      },
+      "id": "3054a2e5-72a1-4826-ae50-c878e3a88c56",
+      "name": "Return Upload Pending",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3760,
+        272
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Build Folder Name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Folder Name": {
+      "main": [
+        [
+          {
+            "node": "Existing Folder?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Existing Folder?": {
+      "main": [
+        [
+          {
+            "node": "Set Existing Folder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Folder Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Folder Query": {
+      "main": [
+        [
+          {
+            "node": "Search Order Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Order Folder": {
+      "main": [
+        [
+          {
+            "node": "Pick Exact Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Exact Folder": {
+      "main": [
+        [
+          {
+            "node": "Folder Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Folder Found?": {
+      "main": [
+        [
+          {
+            "node": "Set Found Folder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Order Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Order Folder": {
+      "main": [
+        [
+          {
+            "node": "Set Created Folder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search After Create Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search After Create Error": {
+      "main": [
+        [
+          {
+            "node": "Pick Folder After Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Folder After Error": {
+      "main": [
+        [
+          {
+            "node": "Found After Error?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Found After Error?": {
+      "main": [
+        [
+          {
+            "node": "Set Recovered Folder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Folder Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Existing Folder": {
+      "main": [
+        [
+          {
+            "node": "Record Order Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Found Folder": {
+      "main": [
+        [
+          {
+            "node": "Record Order Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Recovered Folder": {
+      "main": [
+        [
+          {
+            "node": "Record Order Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Created Folder": {
+      "main": [
+        [
+          {
+            "node": "Record Order Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Order Folder": {
+      "main": [
+        [
+          {
+            "node": "Prepare CSV Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare CSV Files": {
+      "main": [
+        [
+          {
+            "node": "Has CSV Files?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has CSV Files?": {
+      "main": [
+        [
+          {
+            "node": "Uploads Already Done?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Upload Complete (SKIPPED)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Upload Complete (SKIPPED)": {
+      "main": [
+        [
+          {
+            "node": "Return Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uploads Already Done?": {
+      "main": [
+        [
+          {
+            "node": "Return Done",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Record Upload Complete (DONE)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call 'csv.write_line_item'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'csv.write_line_item'": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Upload Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Upload Complete (DONE)": {
+      "main": [
+        [
+          {
+            "node": "Return Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Upload Failure": {
+      "main": [
+        [
+          {
+            "node": "Return Upload Pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Folder Failure": {
+      "main": [
+        [
+          {
+            "node": "Return Upload Pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "c6e91971-c7c9-4868-bfc7-64c2445798ea",
+  "activeVersionId": "c6e91971-c7c9-4868-bfc7-64c2445798ea",
+  "versionCounter": 7,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-02T19:39:40.649Z",
+      "createdAt": "2026-12-02T19:39:40.649Z",
+      "role": "workflow:owner",
+      "workflowId": "FiMNSeQb4zvDF7sv",
+      "projectId": "9gOu1DNGjYVeCAaR",
+      "project": {
+        "updatedAt": "2026-09-30T17:43:09.124Z",
+        "createdAt": "2026-09-30T17:41:53.765Z",
+        "id": "9gOu1DNGjYVeCAaR",
+        "name": "Daniel Shen <daniel@kitetags.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "0493bab2-90ea-40d1-b295-c05f2b6df92c"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version c6e91971",
+    "description": ""
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-20T19:08:32.000Z",
+  "updatedAt": "2026-12-02T21:18:17.663Z",
   "createdAt": "2026-10-01T18:20:32.768Z",
   "id": "IdpCrN3cdER8bh16",
   "name": "order.submit_v2",
@@ -21,22 +21,22 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -4128,
-        -208
+        -4960,
+        -304
       ],
       "webhookId": "18213a3c-3fac-415a-86b2-d9b186ac97ef"
     },
     {
       "parameters": {
-        "jsCode": "const webhook = $('Webhook').first();\nconst norm = $('Normalize Order').first().json;\nconst b = norm.body;\nif (!b || typeof b !== 'object' || Object.keys(b).length === 0) {\n  throw new Error('Order payload is empty - send application/json, or multipart/form-data with an `order` part');\n}\nconst is_multipart = norm.is_multipart === true;\n\n// ---- optional artwork -------------------------------------------------------\n// Contract: artwork is OPTIONAL. If a caller wants to submit artwork it MUST be\n// the multipart file field named `artWork`, and must be a jpg or png. Any other\n// file field is ignored on purpose; a non-image `artWork` is ignored as well.\n// The bytes are read from the Webhook node (the binary does not survive\n// Process Order, so it is addressed by node reference rather than carried).\nconst artBinary = webhook.binary?.artWork;\nlet art_work_provided = false;\nlet art_work_extension = null;\nlet art_work_file_name = null;\nlet art_work_mime_type = null;\nlet art_work_invalid = false;\nif (artBinary) {\n  const mime = String(artBinary.mimeType ?? '').toLowerCase();\n  const name = String(artBinary.fileName ?? '');\n  const ext = (name.match(/\\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();\n  const isPng = mime === 'image/png' || ext === 'png';\n  const isJpg = mime === 'image/jpeg' || mime === 'image/jpg' || ext === 'jpg' || ext === 'jpeg';\n  if (isPng || isJpg) {\n    art_work_provided = true;\n    art_work_extension = isPng ? 'png' : 'jpg';\n    art_work_file_name = name || null;\n    art_work_mime_type = mime || null;\n  } else {\n    art_work_invalid = true;   // artWork supplied but not jpg/png -> ignored\n  }\n}\n\nconst now = new Date();\nconst order_id = `TS-${now.toISOString().slice(0, 10).replace(/-/g, '')}-` +\n                 Math.random().toString(36).slice(2, 8).toUpperCase();\n\nconst cfg = Object.fromEntries(\n  $('Load Config').all().map(r => [r.json.name, r.json.value])\n);\nconst customer_ref = String(b.customerReferenceNumber ?? '').trim();\nif (!customer_ref || customer_ref.length > 64) {\n  // return validation error → 422 \"customerReferenceNumber is required (max 64 chars)\"\n}\n\n// Resolve the authenticated customer before deriving the idempotency key.\n// With key-based lookup, \"no row\" now means the key is unknown or revoked.\n\nconst cust = $(\"Call 'api.auth.gate'\").first().json.customer ?? {};\nif (!cust.customer_id || !cust.is_active) {\n  throw new Error('Customer not found or inactive');\n}\nb.customerId = cust.customer_id;   // authenticated identity wins over the body\n\nconst idem_key = `${b.customerId}|${customer_ref}`;\nreturn [{\n  json: {\n    ...b,                          // original order: customerId, orderType, lineItems, billing, shipping\n    order_id,\n    reference_url: b.referenceNumber,\n    customer_reference_number: customer_ref,\n    idem_key,\n    created_at: now.toISOString(),\n    vtiger_base_url: cfg.vtiger_base_url,\n    vtiger_assigned_user_id: cust.vtiger_assigned_user_id || cfg.vtiger_assigned_user_id,\n    customer_id: cust.customer_id,  \n    vtiger_account_id: cust.vtiger_account_id,\n    stripe_customer_id: cust.stripe_customer_id,\n    vtiger_contact_id: cust.vtiger_contact_id,\n    // artwork / transport metadata\n    is_multipart,\n    art_work_provided,\n    art_work_field: art_work_provided ? 'artWork' : null,\n    art_work_file_name,\n    art_work_mime_type,\n    art_work_extension,\n    art_work_invalid\n  }\n}];"
+        "jsCode": "const webhook = $('Webhook').first();\nconst norm = $('Normalize Order').first().json;\nconst b = norm.body;\nif (!b || typeof b !== 'object' || Object.keys(b).length === 0) {\n  throw new Error('Order payload is empty - send application/json, or multipart/form-data with an `order` part');\n}\nconst is_multipart = norm.is_multipart === true;\n\n// ---- optional artwork -------------------------------------------------------\n// Contract: artwork is OPTIONAL. If a caller wants to submit artwork it MUST be\n// the multipart file field named `artWork`, and must be a jpg or png. Any other\n// file field is ignored on purpose; a non-image `artWork` is ignored as well.\n// The bytes are read from the Webhook node (the binary does not survive\n// Process Order, so it is addressed by node reference rather than carried).\nconst artBinary = webhook.binary?.artWork;\nlet art_work_provided = false;\nlet art_work_extension = null;\nlet art_work_file_name = null;\nlet art_work_mime_type = null;\nlet art_work_invalid = false;\nif (artBinary) {\n  const mime = String(artBinary.mimeType ?? '').toLowerCase();\n  const name = String(artBinary.fileName ?? '');\n  const ext = (name.match(/\\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();\n  const isPng = mime === 'image/png' || ext === 'png';\n  const isJpg = mime === 'image/jpeg' || mime === 'image/jpg' || ext === 'jpg' || ext === 'jpeg';\n  if (isPng || isJpg) {\n    art_work_provided = true;\n    art_work_extension = isPng ? 'png' : 'jpg';\n    art_work_file_name = name || null;\n    art_work_mime_type = mime || null;\n  } else {\n    art_work_invalid = true;   // artWork supplied but not jpg/png -> ignored\n  }\n}\n\nconst now = new Date();\nconst order_id = `TS-${now.toISOString().slice(0, 10).replace(/-/g, '')}-` +\n                 Math.random().toString(36).slice(2, 8).toUpperCase();\n\nconst cfg = Object.fromEntries(\n  $('Load Config').all().map(r => [r.json.name, r.json.value])\n);\nconst customer_ref = String(b.customerReferenceNumber ?? '').trim();\nif (!customer_ref || customer_ref.length > 64) {\n  // return validation error → 422 \"customerReferenceNumber is required (max 64 chars)\"\n}\n\n// Resolve the authenticated customer before deriving the idempotency key.\n// With key-based lookup, \"no row\" now means the key is unknown or revoked.\n\nconst cust = $(\"Call 'api.auth.gate'\").first().json.customer ?? {};\nif (!cust.customer_id || !cust.is_active) {\n  throw new Error('Customer not found or inactive');\n}\nb.customerId = cust.customer_id;   // authenticated identity wins over the body\n\nconst idem_key = `${b.customerId}|${customer_ref}`;\nreturn [{\n  json: {\n    ...b,                          // original order: customerId, orderType, lineItems, billing, shipping\n    order_id,\n    reference_url: b.referenceNumber,\n    customer_reference_number: customer_ref,\n    idem_key,\n    created_at: now.toISOString(),\n    vtiger_base_url: cfg.vtiger_base_url,\n    vtiger_assigned_user_id: cust.vtiger_assigned_user_id || cfg.vtiger_assigned_user_id,\n    customer_id: cust.customer_id,  \n    vtiger_account_id: cust.vtiger_account_id,\n    stripe_customer_id: cust.stripe_customer_id,\n    vtiger_contact_id: cust.vtiger_contact_id,\n    upload_destination: cust.upload_destination ?? null,\n    // artwork / transport metadata\n    is_multipart,\n    art_work_provided,\n    art_work_field: art_work_provided ? 'artWork' : null,\n    art_work_file_name,\n    art_work_mime_type,\n    art_work_extension,\n    art_work_invalid\n  }\n}];"
       },
       "id": "51ab37c7-8d26-47bf-aab2-2571eaa92ece",
       "name": "Build Context",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -1520,
-        -240
+        -2144,
+        -208
       ]
     },
     {
@@ -65,8 +65,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        -912,
-        -240
+        -1536,
+        -208
       ]
     },
     {
@@ -99,8 +99,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -576,
-        -240
+        -1200,
+        -208
       ]
     },
     {
@@ -132,8 +132,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        2032,
-        -1184
+        2256,
+        -1168
       ],
       "executeOnce": true,
       "credentials": {
@@ -145,15 +145,15 @@
     },
     {
       "parameters": {
-        "jsCode": "// ---- Pilot constants (move to customer config later) ----\n//const ADDRESS = { bill_street: 'TBD', ship_street: 'TBD' }; // confirm via /describe\n\nconst ctx    = $('Build Context').first().json;\nconst priced = $('Process Order').first().json;\nconst lookup = $('Validate Product Lookup').first().json;\n\n//shipping and billing address come from the input JSON order\n// ---- Billing / shipping from the order payload ----\nconst clean = v => (v ?? '').toString().trim();\nconst fullName = a => [clean(a.firstName), clean(a.lastName)].filter(Boolean).join(' ');\n// --- US state code -> VTiger picklist value (full name, verified via /describe) ---\nconst US_STATES = {\n  AL:'Alabama', AK:'Alaska', AZ:'Arizona', AR:'Arkansas', CA:'California',\n  CO:'Colorado', CT:'Connecticut', DE:'Delaware', DC:'District of Columbia',\n  FL:'Florida', GA:'Georgia', HI:'Hawaii', ID:'Idaho', IL:'Illinois',\n  IN:'Indiana', IA:'Iowa', KS:'Kansas', KY:'Kentucky', LA:'Louisiana',\n  ME:'Maine', MD:'Maryland', MA:'Massachusetts', MI:'Michigan', MN:'Minnesota',\n  MS:'Mississippi', MO:'Missouri', MT:'Montana', NE:'Nebraska', NV:'Nevada',\n  NH:'New Hampshire', NJ:'New Jersey', NM:'New Mexico', NY:'New York',\n  NC:'North Carolina', ND:'North Dakota', OH:'Ohio', OK:'Oklahoma', OR:'Oregon',\n  PA:'Pennsylvania', RI:'Rhode Island', SC:'South Carolina', SD:'South Dakota',\n  TN:'Tennessee', TX:'Texas', UT:'Utah', VT:'Vermont', VA:'Virginia',\n  WA:'Washington', WV:'West Virginia', WI:'Wisconsin', WY:'Wyoming'\n};\n\n// Accept a 2-letter code (\"CA\"/\"ca\") or an already-full name (\"California\").\nconst stateName = v => {\n  const s = clean(v);\n  return US_STATES[s.toUpperCase()] ?? s;\n};\nconst bill = ctx.billing ?? {};\nconst ship = ctx.shipping ?? {};\nconst shipCompany = clean(ship.company);\nconst shipStateForTax = String(ship.state ?? '').trim().toUpperCase();\nconst isCA = shipStateForTax === 'CA' || shipStateForTax === 'CALIFORNIA';\n\nconst REQUIRED = ['firstName', 'lastName', 'address1', 'city', 'state', 'postcode'];\nconst missing = [\n  ...REQUIRED.filter(k => !clean(bill[k])).map(k => `billing.${k}`),\n  ...REQUIRED.filter(k => !clean(ship[k])).map(k => `shipping.${k}`)\n];\nif (missing.length) throw new Error(`Missing address fields: ${missing.join(', ')}`);\n\n// Field names follow the Zapier implementation; confirm against /describe?elementType=SalesOrder\nconst ADDRESS = {\n  cf_salesorder_billtonamenew:    fullName(bill),\n  cf_salesorder_billtocompanynew: clean(bill.company),\n  cf_1497:                        clean(bill.phone),        // bill-to phone\n  bill_street:                    clean(bill.address1),\n  bill_pobox:                     clean(bill.address2),     // Zapier puts address line 2 here\n  bill_city:                      clean(bill.city),\n  bill_state:                     stateName(bill.state),\n  bill_code:                      clean(bill.postcode),\n  bill_country:                   clean(bill.country) || 'US',\n\n  cf_salesorder_shiptonamenew:    fullName(ship),\n  cf_salesorder_shiptocompanynew: clean(ship.company),\n  cf_1499:                        clean(ship.phone),        // ship-to phone\n  ship_street:                    clean(ship.address1),\n  ship_pobox:                     clean(ship.address2),\n  ship_city:                      clean(ship.city),\n  ship_state:                     stateName(ship.state),\n  ship_code:                      clean(ship.postcode),\n  ship_country:                   clean(ship.country) || 'US'\n};\n\n// CRM identity comes from configuration, not from constants in this node:\n// the account from the customer's api_customers row, the owner from env_config.\nif (!ctx.vtiger_account_id) {\n  throw new Error(`Customer ${ctx.customer_id} has no vtiger_account_id configured`);\n}\nif (!ctx.vtiger_assigned_user_id) {\n  throw new Error('env_config.vtiger_assigned_user_id is not set');\n}\n\n// Product Number -> VTiger Products record id, asserted complete upstream.\nconst idByProductNumber = lookup.by_product_number ?? {};\n\n// Invariant: every line item must carry a CRM product id. This is only\n// reachable if the lookup validation is bypassed, so fail loudly rather than\n// create a sales order whose lines reference no product.\nconst unresolved = priced.line_items\n  .filter(l => !idByProductNumber[String(l.product_number).trim()])\n  .map(l => `${l.sku} (Product Number ${l.product_number})`);\nif (unresolved.length) {\n  throw new Error(`No VTiger product id resolved for: ${unresolved.join('; ')}`);\n}\n\n// jobName comes from the original order payload, keyed by sku.\n// order.process consolidates duplicate skus, so keep every distinct job name.\nconst jobNamesBySku = new Map();\nfor (const li of (ctx.lineItems ?? [])) {\n  const sku = String(li.sku ?? '').trim();\n  const job = String(li.jobName ?? '').trim();\n  if (!sku || !job) continue;\n  const prev = jobNamesBySku.get(sku);\n  if (!prev) jobNamesBySku.set(sku, job);\n  else if (!prev.split(' | ').includes(job)) jobNamesBySku.set(sku, `${prev} | ${job}`);\n}\n\n// If the order carries a single distinct job name, apply it to every line.\nconst distinctJobs = [...new Set([...jobNamesBySku.values()])];\nconst orderJob = distinctJobs.length === 1 ? distinctJobs[0] : '';\n// Work Location: input uses -FAC / -CSB; VTiger cf_2030 uses named locations.\nconst WORK_LOCATION = {\n  FAC: 'China Factory',\n  CSB: 'USA Service Bureau'\n};\nconst workLocationKey = String(ctx.workLocation ?? '').trim().toUpperCase();\nconst workLocation = workLocationKey ? WORK_LOCATION[workLocationKey] : '';\nif (workLocationKey && !workLocation) {\n  throw new Error(`Unknown workLocation '${ctx.workLocation}' (expected FAC or CSB)`);\n}\nconst transshipmentNeeded = workLocationKey === 'FAC' ? '1' : '0';\nconst element = {\n  //subject: `Order ${ctx.order_id} / PO ${ctx.customer_reference_number}`,\n    subject: shipCompany\n    ? `Order ${ctx.customer_reference_number} to ${shipCompany}`\n    : `Order ${ctx.customer_reference_number}`,\n  account_id: ctx.vtiger_account_id,\n  contact_id: ctx.vtiger_contact_id,\n  cf_salesorder_datamanagementrequired: 'Yes',\n  cf_salesorder_usecustomershippingaccount: 'Yes',\n  assigned_user_id: ctx.vtiger_assigned_user_id,\n  sostatus: 'Created',\n  cf_843: 'API Order',  \n  cf_2030: workLocation,\n  cf_salesorder_transshipmentneeded: transshipmentNeeded,\n  vtiger_purchaseorder: ctx.customer_reference_number,\n  customerno: ctx.order_id,          // your order id as external reference\n  ...ADDRESS,\n  hdnTaxType: 'group',\n  region_id: isCA ? 1 : 0,\n  LineItems: priced.line_items.map(l => {\n    const pn = String(l.product_number).trim();\n    //const job = jobNamesBySku.get(String(l.sku).trim()) ?? '';\n    const job = jobNamesBySku.get(String(l.sku).trim()) || orderJob;\n    const shortDesc = lookup.short_description_by_product_number?.[pn] ?? '';\n    const itemName = shortDesc || l.title;          // fallback to catalog title if empty\n    const longDesc = lookup.long_description_by_product_number?.[pn] ?? '';\n    const orderRef = ctx.customer_reference_number;\n    const jobNameValue = `${job ? `${job} ${itemName}` : itemName}${orderRef ? ` - ${orderRef}` : ''}`;\n    const suffix = [orderRef, job].filter(Boolean).join('  to ');\n    const comment = longDesc ? (suffix ? `${longDesc} - ${suffix}` : longDesc) : '';\n    return {\n      productid: idByProductNumber[pn],\n      quantity: l.quantity,\n      listprice: (l.unit_amount_cents / 100).toFixed(2),\n      tax4: isCA ? '7.25000' : '0.00000',\n      //cf_salesorder_jobname: job ? `${job} ${itemName}` : itemName,\n      cf_salesorder_jobname: jobNameValue,\n      comment\n    };\n  })\n};\n\n// Serialisation to a JSON string happens in Create SalesOrder, at the point\n// it is needed: VTiger wants `element` as a string in a form-urlencoded body.\n// Keeping it an object here means the node's output stays readable.\nreturn [{ json: { element } }];"
+        "jsCode": "// ---- Pilot constants (move to customer config later) ----\n//const ADDRESS = { bill_street: 'TBD', ship_street: 'TBD' }; // confirm via /describe\n\nconst ctx    = $('Build Context').first().json;\nconst priced = $('Process Order').first().json;\nconst lookup = $('Validate Product Lookup').first().json;\n\n//shipping and billing address come from the input JSON order\n// ---- Billing / shipping from the order payload ----\nconst clean = v => (v ?? '').toString().trim();\nconst fullName = a => [clean(a.firstName), clean(a.lastName)].filter(Boolean).join(' ');\n// --- US state code -> VTiger picklist value (full name, verified via /describe) ---\nconst US_STATES = {\n  AL:'Alabama', AK:'Alaska', AZ:'Arizona', AR:'Arkansas', CA:'California',\n  CO:'Colorado', CT:'Connecticut', DE:'Delaware', DC:'District of Columbia',\n  FL:'Florida', GA:'Georgia', HI:'Hawaii', ID:'Idaho', IL:'Illinois',\n  IN:'Indiana', IA:'Iowa', KS:'Kansas', KY:'Kentucky', LA:'Louisiana',\n  ME:'Maine', MD:'Maryland', MA:'Massachusetts', MI:'Michigan', MN:'Minnesota',\n  MS:'Mississippi', MO:'Missouri', MT:'Montana', NE:'Nebraska', NV:'Nevada',\n  NH:'New Hampshire', NJ:'New Jersey', NM:'New Mexico', NY:'New York',\n  NC:'North Carolina', ND:'North Dakota', OH:'Ohio', OK:'Oklahoma', OR:'Oregon',\n  PA:'Pennsylvania', RI:'Rhode Island', SC:'South Carolina', SD:'South Dakota',\n  TN:'Tennessee', TX:'Texas', UT:'Utah', VT:'Vermont', VA:'Virginia',\n  WA:'Washington', WV:'West Virginia', WI:'Wisconsin', WY:'Wyoming'\n};\n\n// Accept a 2-letter code (\"CA\"/\"ca\") or an already-full name (\"California\").\nconst stateName = v => {\n  const s = clean(v);\n  return US_STATES[s.toUpperCase()] ?? s;\n};\nconst bill = ctx.billing ?? {};\nconst ship = ctx.shipping ?? {};\nconst shipCompany = clean(ship.company);\nconst shipStateForTax = String(ship.state ?? '').trim().toUpperCase();\nconst isCA = shipStateForTax === 'CA' || shipStateForTax === 'CALIFORNIA';\n\nconst REQUIRED = ['firstName', 'lastName', 'address1', 'city', 'state', 'postcode'];\nconst missing = [\n  ...REQUIRED.filter(k => !clean(bill[k])).map(k => `billing.${k}`),\n  ...REQUIRED.filter(k => !clean(ship[k])).map(k => `shipping.${k}`)\n];\nif (missing.length) throw new Error(`Missing address fields: ${missing.join(', ')}`);\n\n// Field names follow the Zapier implementation; confirm against /describe?elementType=SalesOrder\nconst ADDRESS = {\n  cf_salesorder_billtonamenew:    fullName(bill),\n  cf_salesorder_billtocompanynew: clean(bill.company),\n  cf_1497:                        clean(bill.phone),        // bill-to phone\n  bill_street:                    clean(bill.address1),\n  bill_pobox:                     clean(bill.address2),     // Zapier puts address line 2 here\n  bill_city:                      clean(bill.city),\n  bill_state:                     stateName(bill.state),\n  bill_code:                      clean(bill.postcode),\n  bill_country:                   clean(bill.country) || 'US',\n\n  cf_salesorder_shiptonamenew:    fullName(ship),\n  cf_salesorder_shiptocompanynew: clean(ship.company),\n  cf_1499:                        clean(ship.phone),        // ship-to phone\n  ship_street:                    clean(ship.address1),\n  ship_pobox:                     clean(ship.address2),\n  ship_city:                      clean(ship.city),\n  ship_state:                     stateName(ship.state),\n  ship_code:                      clean(ship.postcode),\n  ship_country:                   clean(ship.country) || 'US'\n};\n\n// CRM identity comes from configuration, not from constants in this node:\n// the account from the customer's api_customers row, the owner from env_config.\nif (!ctx.vtiger_account_id) {\n  throw new Error(`Customer ${ctx.customer_id} has no vtiger_account_id configured`);\n}\nif (!ctx.vtiger_assigned_user_id) {\n  throw new Error('env_config.vtiger_assigned_user_id is not set');\n}\n\n// Product Number -> VTiger Products record id, asserted complete upstream.\nconst idByProductNumber = lookup.by_product_number ?? {};\n\n// Invariant: every line item must carry a CRM product id. This is only\n// reachable if the lookup validation is bypassed, so fail loudly rather than\n// create a sales order whose lines reference no product.\nconst unresolved = priced.line_items\n  .filter(l => !idByProductNumber[String(l.product_number).trim()])\n  .map(l => `${l.sku} (Product Number ${l.product_number})`);\nif (unresolved.length) {\n  throw new Error(`No VTiger product id resolved for: ${unresolved.join('; ')}`);\n}\n\n// jobName comes from the original order payload, keyed by sku.\n// order.process consolidates duplicate skus, so keep every distinct job name.\nconst jobNamesBySku = new Map();\nfor (const li of (ctx.lineItems ?? [])) {\n  const sku = String(li.sku ?? '').trim();\n  const job = String(li.jobName ?? '').trim();\n  if (!sku || !job) continue;\n  const prev = jobNamesBySku.get(sku);\n  if (!prev) jobNamesBySku.set(sku, job);\n  else if (!prev.split(' | ').includes(job)) jobNamesBySku.set(sku, `${prev} | ${job}`);\n}\n\n// If the order carries a single distinct job name, apply it to every line.\nconst distinctJobs = [...new Set([...jobNamesBySku.values()])];\nconst orderJob = distinctJobs.length === 1 ? distinctJobs[0] : '';\n// Work Location: input uses -OTB / -CSB; VTiger cf_2030 uses named locations.\nconst WORK_LOCATION = {\n  OTB: 'China Factory',\n  CSB: 'USA Service Bureau'\n};\nconst workLocationKey = String(ctx.workLocation ?? '').trim().toUpperCase();\nconst workLocation = workLocationKey ? WORK_LOCATION[workLocationKey] : '';\nif (workLocationKey && !workLocation) {\n  throw new Error(`Unknown workLocation '${ctx.workLocation}' (expected OTB or CSB)`);\n}\nconst transshipmentNeeded = workLocationKey === 'OTB' ? '1' : '0';\nconst element = {\n  //subject: `Order ${ctx.order_id} / PO ${ctx.customer_reference_number}`,\n    subject: shipCompany\n    ? `Order ${ctx.customer_reference_number} to ${shipCompany}`\n    : `Order ${ctx.customer_reference_number}`,\n  account_id: ctx.vtiger_account_id,\n  contact_id: ctx.vtiger_contact_id,\n  cf_salesorder_datamanagementrequired: 'Yes',\n  cf_salesorder_usecustomershippingaccount: 'Yes',\n  assigned_user_id: ctx.vtiger_assigned_user_id,\n  sostatus: 'Created',\n  cf_843: 'API Order',  \n  cf_2030: workLocation,\n  cf_salesorder_transshipmentneeded: transshipmentNeeded,\n  vtiger_purchaseorder: ctx.customer_reference_number,\n  customerno: ctx.order_id,          // your order id as external reference\n  ...ADDRESS,\n  hdnTaxType: 'group',\n  region_id: isCA ? 1 : 0,\n  LineItems: priced.line_items.map(l => {\n    const pn = String(l.product_number).trim();\n    //const job = jobNamesBySku.get(String(l.sku).trim()) ?? '';\n    const job = jobNamesBySku.get(String(l.sku).trim()) || orderJob;\n    const shortDesc = lookup.short_description_by_product_number?.[pn] ?? '';\n    const itemName = shortDesc || l.title;          // fallback to catalog title if empty\n    const longDesc = lookup.long_description_by_product_number?.[pn] ?? '';\n    const orderRef = ctx.customer_reference_number;\n    const jobNameValue = `${job ? `${job} ${itemName}` : itemName}${orderRef ? ` - ${orderRef}` : ''}`;\n    const suffix = [orderRef, job].filter(Boolean).join('  to ');\n    const comment = longDesc ? (suffix ? `${longDesc} - ${suffix}` : longDesc) : '';\n    return {\n      productid: idByProductNumber[pn],\n      quantity: l.quantity,\n      listprice: (l.unit_amount_cents / 100).toFixed(2),\n      tax4: isCA ? '7.25000' : '0.00000',\n      //cf_salesorder_jobname: job ? `${job} ${itemName}` : itemName,\n      cf_salesorder_jobname: jobNameValue,\n      comment\n    };\n  })\n};\n\n// Serialisation to a JSON string happens in Create SalesOrder, at the point\n// it is needed: VTiger wants `element` as a string in a form-urlencoded body.\n// Keeping it an object here means the node's output stays readable.\nreturn [{ json: { element } }];"
       },
       "id": "0a77a808-5ab9-4c47-b1c9-7be357573ea0",
       "name": "Build SalesOrder",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2704,
-        -1184
+        2928,
+        -1168
       ],
       "onError": "continueErrorOutput"
     },
@@ -193,8 +193,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        3344,
-        -1232
+        3568,
+        -1216
       ],
       "credentials": {
         "httpBasicAuth": {
@@ -243,8 +243,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        3552,
-        -1296
+        3776,
+        -1280
       ]
     },
     {
@@ -256,21 +256,21 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        8416,
-        -528
+        7824,
+        -1344
       ]
     },
     {
       "parameters": {
-        "jsCode": "const ctx = $('Build Context').first().json;\nconst priced = $('Process Order').first().json;\nconst ct = $('Compute Tax').first().json;\nconst fmt = c => (c / 100).toFixed(2);\n\nconst studentItems = $('Students').all();\nconst hasStudents = studentItems[0]?.json?.has_students === true;\n\nreturn [{ json: {\n  order_id: ctx.order_id,\n  salesorder_id: $('Prepare Post Payment Context').first().json.vtiger_so_id ?? null,\n  salesorder_no: $('Prepare Post Payment Context').first().json.vtiger_so_number ?? null,\n  order_number: $('Build Uploads').first().json.order_number,\n  //po_number: ctx.po_number,\n  customerReferenceNumber: ctx.customer_reference_number,\n  customer_id: ctx.customer_id,\n  status: 'in process',\n  payment_status: 'paid',\n  crm_status: 'paid',\n  requestId: $('Request ID').first().json.requestId,\n  created_at: ctx.created_at,\n  currency: priced.currency,\n  line_items: priced.line_items.map(l => ({\n    sku: l.sku,\n    title: l.title,\n    quantity: l.quantity,\n    unit_price: fmt(l.unit_amount_cents),\n    line_total: fmt(l.line_total_cents),\n    lead_time: l.lead_time,\n    //crm_sales_order_id: so.id,\n    //crm_sales_order_no: so.salesorder_no\n  })),\n  student_count: hasStudents ? studentItems.length : 0,\n  art_work_provided: ctx.art_work_provided === true,\n  subtotal_amount: fmt(ct.subtotal_cents),\n  tax_amount: fmt(ct.tax_cents),\n  tax_rate: ct.tax_rate,\n  total_amount: fmt(ct.total_with_tax_cents)\n} }];"
+        "jsCode": "const ctx = $('Build Context').first().json;\nconst priced = $('Process Order').first().json;\nconst ct = $('Compute Tax').first().json;\n\nlet ppc = {};\ntry { ppc = $('Prepare Post Payment Context').first().json; } catch {}\n\nconst files = $(\"Call 'order.files'\").first().json ?? {};\nconst fmt = c => (c / 100).toFixed(2);\n\nreturn [{ json: {\n  order_id: ppc.order_id ?? ctx.order_id,\n  salesorder_id: ppc.vtiger_so_id ?? null,\n  salesorder_no: ppc.vtiger_so_number ?? null,\n  order_number: ppc.vtiger_so_number ?? ctx.order_id,\n\n  customerReferenceNumber: ctx.customer_reference_number,\n  customer_id: ctx.customer_id,\n\n  status: 'in process',\n  payment_status: 'paid',\n  crm_status: 'paid',\n  upload_status: files.upload_status ?? 'DONE',\n  drive_folder_id: files.drive_folder_id ?? null,\n  drive_folder_name: files.drive_folder_name ?? null,\n\n  requestId: $('Request ID').first().json.requestId,\n  created_at: ctx.created_at,\n  currency: priced.currency,\n\n  line_items: priced.line_items.map(l => ({\n    sku: l.sku,\n    title: l.title,\n    quantity: l.quantity,\n    unit_price: fmt(l.unit_amount_cents),\n    line_total: fmt(l.line_total_cents),\n    lead_time: l.lead_time\n  })),\n\n  csv_file_count: Number(files.csv_file_count ?? 0),\n  csv_row_count: Number(files.csv_row_count ?? 0),\n  student_count: Number(files.csv_row_count ?? 0),\n\n  art_work_provided: ctx.art_work_provided === true,\n  subtotal_amount: fmt(ct.subtotal_cents),\n  tax_amount: fmt(ct.tax_cents),\n  tax_rate: ct.tax_rate,\n  total_amount: fmt(ct.total_with_tax_cents)\n} }];"
       },
       "id": "b0b76abf-8361-4ffc-aafb-3433a28034bc",
       "name": "Build Confirmation",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        9536,
-        -528
+        9872,
+        -272
       ],
       "executeOnce": true,
       "onError": "continueErrorOutput"
@@ -288,8 +288,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        10128,
-        -528
+        10464,
+        -272
       ]
     },
     {
@@ -305,8 +305,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -320,
-        -48
+        -944,
+        -16
       ]
     },
     {
@@ -324,8 +324,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        -2368,
-        -144
+        -3200,
+        -240
       ],
       "id": "951986e2-4f7a-4675-9971-64616557d9d0",
       "name": "Load Config"
@@ -422,8 +422,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2256,
-        -1184
+        2480,
+        -1168
       ]
     },
     {
@@ -457,8 +457,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        2480,
-        -1184
+        2704,
+        -1168
       ]
     },
     {
@@ -474,8 +474,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        2832,
-        -896
+        2992,
+        -880
       ]
     },
     {
@@ -485,8 +485,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        8864,
-        -528
+        8288,
+        -1360
       ],
       "id": "a5a713a3-6a34-4cec-a148-9131f71a480b",
       "name": "Build Uploads"
@@ -518,8 +518,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        9072,
-        -512
+        8496,
+        -1344
       ],
       "id": "db28ef1d-397a-4f42-bfdd-0f8f4379b179",
       "name": "Anything to upload?"
@@ -546,8 +546,8 @@
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        9312,
-        -528
+        8736,
+        -1360
       ],
       "id": "27b090cb-3872-44f6-9a32-64f12bc579c2",
       "name": "Upload to Drive",
@@ -566,8 +566,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -3248,
-        -128
+        -4080,
+        -224
       ],
       "id": "1221d0e6-6ad9-4465-9feb-752ba8e04c73",
       "name": "Normalize Order",
@@ -601,8 +601,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -3792,
-        -208
+        -4624,
+        -304
       ],
       "id": "663952ae-dcd8-496c-91fa-4504a230e78d",
       "name": "Has Order File?"
@@ -616,8 +616,8 @@
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1.1,
       "position": [
-        -3488,
-        -304
+        -4320,
+        -400
       ],
       "id": "b2ffce25-64d8-4779-adc5-daf5f36ffd6d",
       "name": "Read Order File"
@@ -646,44 +646,10 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        -288,
-        -256
+        -976,
+        -224
       ],
       "alwaysOutputData": true
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "leftValue": "={{ $json.response_json }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "id": "448d2d58-11a3-466d-8b01-a860c625984d",
-      "name": "Has Stored Response?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        -816,
-        -880
-      ]
     },
     {
       "parameters": {
@@ -984,8 +950,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        560,
-        -960
+        864,
+        -1184
       ]
     },
     {
@@ -1055,8 +1021,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        4096,
-        -1344
+        4320,
+        -1328
       ],
       "alwaysOutputData": true,
       "onError": "continueErrorOutput"
@@ -1318,8 +1284,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        4064,
-        -848
+        4224,
+        -832
       ],
       "alwaysOutputData": true
     },
@@ -1581,8 +1547,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        9824,
-        -528
+        10160,
+        -272
       ],
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
@@ -1606,8 +1572,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        4288,
-        -1136
+        4512,
+        -1120
       ],
       "id": "2fe1420d-f17f-4194-a443-f64667104a01",
       "name": "Respond CRM Unavailable"
@@ -1640,8 +1606,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        3776,
-        -1200
+        4000,
+        -1184
       ],
       "id": "59bf11df-7da7-4d1b-a60c-ff1afcfad02a",
       "name": "Is CRM Error Retryable?"
@@ -1670,8 +1636,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        4080,
-        -1136
+        4304,
+        -1120
       ],
       "id": "835d6c41-c465-4e60-9530-7f97692198b0",
       "name": "Delete Claim",
@@ -1690,8 +1656,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        4544,
-        -688
+        4704,
+        -672
       ]
     },
     {
@@ -1703,8 +1669,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -736,
-        -240
+        -1360,
+        -208
       ]
     },
     {
@@ -1714,8 +1680,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -3008,
-        -128
+        -3840,
+        -224
       ],
       "id": "efcfd891-bbc1-40bd-b82c-2f333cd2532a",
       "name": "Set Auth Context"
@@ -1748,45 +1714,11 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -2624,
-        -128
+        -3456,
+        -224
       ],
       "id": "42167e77-4eb6-4efc-8daa-4e57a8f62a48",
       "name": "Authorized?"
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "leftValue": "={{ $json.idem_key }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "id": "e103272a-add0-4b1d-9fb6-587eb41adcf1",
-      "name": "Ledger Row Exists?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        -1120,
-        -864
-      ]
     },
     {
       "parameters": {
@@ -1795,8 +1727,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -2160,
-        -144
+        -2992,
+        -240
       ],
       "id": "4afaa0fe-f3ec-4216-ac3a-9f42f83a8008",
       "name": "Validate Input"
@@ -1829,8 +1761,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -1936,
-        -144
+        -2768,
+        -240
       ],
       "id": "90855f0e-1133-475d-9e0c-1924d42bb551",
       "name": "Is Input Valid"
@@ -1846,8 +1778,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -3008,
-        496
+        -3840,
+        400
       ],
       "id": "88e15fc8-f2de-4288-b60d-90f0d3c48ff0",
       "name": "Respond Invalid JSON"
@@ -1876,8 +1808,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        2656,
-        -896
+        2816,
+        -880
       ],
       "id": "7fec76aa-271c-4e63-bdc9-5868677a9082",
       "name": "Delete Claim (Lookup)",
@@ -1894,8 +1826,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -1728,
-        64
+        -2560,
+        -32
       ],
       "id": "fb85c854-1c5c-4332-83d5-66028bd44c4b",
       "name": "Respond Validation Error"
@@ -1924,8 +1856,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        3088,
-        -864
+        3248,
+        -848
       ],
       "id": "20913296-2538-4038-a760-5c1068177ab5",
       "name": "Delete Claim (Build)",
@@ -1942,8 +1874,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        3296,
-        -864
+        3456,
+        -848
       ],
       "id": "cc90b8fc-a12a-4f7e-a61c-9918be8488c6",
       "name": "Respond Build Error"
@@ -1957,8 +1889,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -3968,
-        -208
+        -4800,
+        -304
       ]
     },
     {
@@ -1985,8 +1917,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        -2832,
-        -128
+        -3664,
+        -224
       ],
       "id": "250f35f6-6db2-474a-bd32-4be428583abf",
       "name": "Call 'api.auth.gate'"
@@ -2002,8 +1934,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -2368,
-        64
+        -3200,
+        -32
       ],
       "id": "80112395-b5e1-437f-a344-1924e521c7ff",
       "name": "Respond Auth Error"
@@ -2015,8 +1947,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -128,
-        -256
+        -112,
+        -240
       ],
       "id": "26948ae6-859d-413a-9762-08479120259c",
       "name": "Route Ledger"
@@ -2335,8 +2267,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4832,
-        -1456
+        5056,
+        -1440
       ],
       "id": "8f97a045-e2a7-4568-a4ab-fe536137f279",
       "name": "Prepare Payment Input"
@@ -2658,7 +2590,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const safe = (get) => {\n  try { return get(); } catch { return {}; }\n};\n\n// These nodes exist on the new-order paid branch.\nconst build = safe(() => $('Build Context').first().json) ?? {};\nconst record = safe(() => $('Record SO Created').first().json) ?? {};\nconst create = safe(() => $('Create SalesOrder').first().json) ?? {};\nconst paid = safe(() => $(\"Call 'order.pay'\").first().json) ?? {};\nconst req = safe(() => $('Request ID').first().json) ?? {};\n\n// Route Ledger exists on every branch. The guide's shape is flat\n// ({ route, ...row }); the `?? ledgerOut` keeps this working if the live\n// node still wraps the row as { route, row }.\nconst ledgerOut = safe(() => $('Route Ledger').first().json) ?? {};\nconst row = ledgerOut.row ?? ledgerOut;\n\n// env_config rows are { name, value }; Load Config runs on both branches\n// (new-order path earlier, resume path immediately before this node).\nconst envRows = safe(() => $('Load Config').all().map(i => i.json));\nconst cfg = Object.fromEntries(\n  (Array.isArray(envRows) ? envRows : []).map(r => [r.name, r.value])\n);\n\nconst vtiger_so_id =\n  row.vtiger_so_id ??\n  record.vtiger_so_id ??\n  create.body?.result?.id ??\n  null;\n\nconst vtiger_so_number =\n  row.vtiger_so_number ??\n  record.vtiger_so_number ??\n  null;\n\nconst stripe_pi_id =\n  paid.stripe_pi_id ??\n  row.stripe_pi_id ??\n  null;\n\nreturn [{ json: {\n  vtiger_base_url: build.vtiger_base_url ?? cfg.vtiger_base_url ?? null,\n  vtiger_so_id,\n  vtiger_so_number,\n  stripe_pi_id,\n  order_id: row.order_id ?? build.order_id ?? null,\n  customer_reference_number:\n    row.customer_reference_number ?? build.customer_reference_number ?? null,\n  request_id: req.requestId ?? null\n} }];\n"
+        "jsCode": "const safe = (get) => {\n  try { return get(); } catch { return {}; }\n};\n\n// These nodes exist on the new-order paid branch.\nconst build = safe(() => $('Build Context').first().json) ?? {};\nconst record = safe(() => $('Record SO Created').first().json) ?? {};\nconst create = safe(() => $('Create SalesOrder').first().json) ?? {};\nconst paid = safe(() => $(\"Call 'order.pay'\").first().json) ?? {};\nconst req = safe(() => $('Request ID').first().json) ?? {};\n\n// Route Ledger exists on every branch. The guide's shape is flat\n// ({ route, ...row }); the `?? ledgerOut` keeps this working if the live\n// node still wraps the row as { route, row }.\nconst ledgerOut = safe(() => $('Route Ledger').first().json) ?? {};\nconst row = ledgerOut.row ?? ledgerOut;\n\n// env_config rows are { name, value }; Load Config runs on both branches\n// (new-order path earlier, resume path immediately before this node).\nconst envRows = safe(() => $('Load Config').all().map(i => i.json));\nconst cfg = Object.fromEntries(\n  (Array.isArray(envRows) ? envRows : []).map(r => [r.name, r.value])\n);\n\nconst vtiger_so_id =\n  row.vtiger_so_id ??\n  record.vtiger_so_id ??\n  create.body?.result?.id ??\n  null;\n\nconst vtiger_so_number =\n  row.vtiger_so_number ??\n  record.vtiger_so_number ??\n  null;\n\nconst stripe_pi_id =\n  paid.stripe_pi_id ??\n  row.stripe_pi_id ??\n  null;\n\nreturn [{ json: {\n  vtiger_base_url: build.vtiger_base_url ?? cfg.vtiger_base_url ?? null,\n  vtiger_so_id,\n  vtiger_so_number,\n  stripe_pi_id,\n  order_id: row.order_id ?? build.order_id ?? null,\n  customer_reference_number:\n    row.customer_reference_number ?? build.customer_reference_number ?? null,\n  request_id: req.requestId ?? null,\n  drive_folder_id: row.drive_folder_id ?? null,\n  drive_folder_name: row.drive_folder_name ?? null,\n  upload_status: row.upload_status ?? null\n} }];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -3017,8 +2949,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        2912,
-        -1200
+        3136,
+        -1184
       ],
       "id": "33321bb3-037e-4278-80cd-52ecb741cbdb",
       "name": "Heartbeat / Assert Claim",
@@ -3052,8 +2984,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        3104,
-        -1200
+        3328,
+        -1184
       ],
       "id": "78bb8af6-011e-4c14-8d0c-57004a9e7c72",
       "name": "Heartbeat OK?"
@@ -3069,8 +3001,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        3360,
-        -1056
+        3584,
+        -1040
       ],
       "id": "3698f2a2-3a04-4a33-a414-e7ab34256329",
       "name": "Respond In Progress Heartbeat"
@@ -3417,8 +3349,8 @@
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.1,
       "position": [
-        8640,
-        -528
+        8064,
+        -1360
       ]
     },
     {
@@ -3432,8 +3364,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        9840,
-        -336
+        10176,
+        -80
       ],
       "id": "d168e178-7c28-4df1-a3f2-64d36120d4b6",
       "name": "Response Created (Fallback)"
@@ -3466,8 +3398,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        4256,
-        -848
+        4416,
+        -832
       ],
       "id": "d71bd094-60d3-4c13-b9e5-63d898d2174b",
       "name": "CRM Unknown?"
@@ -3500,8 +3432,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        4480,
-        -1456
+        4704,
+        -1440
       ],
       "id": "c6da4cfa-f381-41ab-ab72-9bc99481e616",
       "name": "If SO Created"
@@ -3517,8 +3449,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        4720,
-        -1168
+        4944,
+        -1152
       ],
       "id": "3dc2c80b-5491-4181-8942-2c206cf5dc67",
       "name": "Respond SO Record Failed"
@@ -4249,8 +4181,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -1328,
-        -240
+        -1952,
+        -208
       ],
       "id": "2d790be7-4752-4f74-b9cb-caaead736028",
       "name": "Build Canonical Request"
@@ -4263,8 +4195,8 @@
       "type": "n8n-nodes-base.crypto",
       "typeVersion": 2,
       "position": [
-        -1104,
-        -240
+        -1728,
+        -208
       ],
       "id": "b10b1778-0b9d-4eed-bcf0-9c24b27f335d",
       "name": "Hash Request"
@@ -4310,8 +4242,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        784,
-        -960
+        1088,
+        -1184
       ],
       "id": "d32fd86c-85d0-480c-a341-f661a5d3b478",
       "name": "Get Ledger Row (Race)",
@@ -4324,8 +4256,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1008,
-        -960
+        1312,
+        -1184
       ],
       "id": "83e3db7f-2e11-458d-b108-cf6f0a405dc6",
       "name": "Claim Race Code"
@@ -4358,8 +4290,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        1456,
-        -864
+        1760,
+        -1072
       ],
       "id": "c7061a1f-b728-4eb5-9244-4acf378a4ae9",
       "name": "Delete Claim (Race Loser)",
@@ -4384,8 +4316,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        1680,
-        -864
+        1952,
+        -1072
       ],
       "id": "afe52d06-4399-408c-b471-117ace10f73b",
       "name": "Respond Claim Lost"
@@ -4418,11 +4350,679 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        1232,
-        -960
+        1536,
+        -1184
       ],
       "id": "692b699b-84b3-4fd7-9f3e-9318a4fef872",
       "name": "Claim Won?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Build Context').first().json;\nreturn [{\n  json: {\n    has_destination: String(ctx.upload_destination ?? '').trim().length > 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        -960
+      ],
+      "id": "9871958b-8143-4b3e-a72a-d04232605dae",
+      "name": "Check Upload Destination"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b62b4ad7-c080-4f98-897a-89f84d28f03a",
+              "leftValue": "={{ $json.has_destination }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        608,
+        -992
+      ],
+      "id": "6b1bd904-7a88-4219-9c30-afc1e72c6f1d",
+      "name": "Upload Destination OK?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Build Context').first().json;\nconst ppc = $('Prepare Post Payment Context').first().json;\n\nconst lineItems = ctx.lineItems ?? [];\n\nconst jobNames = [...new Set(\n  lineItems.map(li => String(li.jobName ?? '').trim()).filter(Boolean)\n)];\n\nconst first = lineItems[0] ?? {};\nconst jobName = jobNames[0] ?? first.productNumber ?? first.sku ?? 'Order';\n\nconst destination = String(ctx.upload_destination ?? '').trim();\nconst match = destination.match(/\\/folders\\/([^/?#]+)/);\nconst parentFolderId = match ? match[1] : destination;\n\nreturn [{\n  json: {\n    idem_key: ctx.idem_key,\n    order_id: ppc.order_id ?? ctx.order_id,\n    customer_reference_number: ctx.customer_reference_number,\n    so_number: ppc.vtiger_so_number ?? ctx.order_id,\n    job_name: jobName,\n    parent_folder_id: parentFolderId,\n    existing_folder_id: ppc.drive_folder_id ?? null,\n    upload_status: ppc.upload_status ?? null,\n    line_items_json: JSON.stringify(lineItems),\n    request_id: $('Request ID').first().json.requestId\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7696,
+        -432
+      ],
+      "id": "0b815b6f-fb84-435d-94c3-561d2619a842",
+      "name": "Prepare File Fulfillment Input"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "FiMNSeQb4zvDF7sv",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/FiMNSeQb4zvDF7sv",
+          "cachedResultName": "order.files"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "idem_key": "={{ $json.idem_key }}",
+            "order_id": "={{ $json.order_id }}",
+            "customer_reference_number": "={{ $json.customer_reference_number }}",
+            "so_number": "={{ $json.so_number }}",
+            "job_name": "={{ $json.job_name }}",
+            "parent_folder_id": "={{ $json.parent_folder_id }}",
+            "existing_folder_id": "={{ $json.existing_folder_id }}",
+            "upload_status": "={{ $json.upload_status }}",
+            "line_items_json": "={{ $json.line_items_json }}",
+            "request_id": "={{ $json.request_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "idem_key",
+              "displayName": "idem_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "customer_reference_number",
+              "displayName": "customer_reference_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "so_number",
+              "displayName": "so_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "job_name",
+              "displayName": "job_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parent_folder_id",
+              "displayName": "parent_folder_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "existing_folder_id",
+              "displayName": "existing_folder_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "upload_status",
+              "displayName": "upload_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "line_items_json",
+              "displayName": "line_items_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        7920,
+        -432
+      ],
+      "id": "bd136646-1be1-4a95-9287-d81439fea5ec",
+      "name": "Call 'order.files'",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  order_id: $('Prepare Post Payment Context').first().json.order_id,\n  salesorder_no: $('Prepare Post Payment Context').first().json.vtiger_so_number,\n  status: 'in process',\n  payment_status: 'paid',\n  crm_status: 'paid',\n  upload_status: $json.upload_status ?? 'failed',\n  drive_folder_id: $json.drive_folder_id ?? null,\n  warning: 'Payment collected; file fulfillment is pending. Do not resubmit.',\n  requestId: $('Request ID').first().json.requestId\n} }}",
+        "options": {
+          "responseCode": 201
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        9696,
+        0
+      ],
+      "id": "cb024f17-921d-4e7e-9384-8e8b969e9f72",
+      "name": "Respond Created (Upload Pending)"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.outcome }}",
+                    "rightValue": "done",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "00d7964f-5c2a-4b29-9bb1-3c1db20ff768"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "done"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "af5bd26e-c2b8-4dbe-b6bb-cbcd225fa71f",
+                    "leftValue": "={{ $json.outcome }}",
+                    "rightValue": "upload_pending",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "upload_pending"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "error"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        8144,
+        -528
+      ],
+      "id": "280364c6-7a20-4dbe-9eeb-08ea0009cb04",
+      "name": "File Outcome?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  error: {\n    code: 'UPLOAD_DESTINATION_MISSING',\n    message: 'This customer has no Google Drive upload destination configured. The order was not submitted.',\n    retryable: false,\n    requestId: $('Request ID').first().json.requestId,\n    details: [{\n      order_id: $('Build Context').first().json.order_id,\n      customer_id: $('Build Context').first().json.customer_id,\n      customer_reference_number: $('Build Context').first().json.customer_reference_number,\n      idem_key: $('Build Context').first().json.idem_key\n    }]\n  }\n} }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        880,
+        -880
+      ],
+      "id": "e7493e2c-9f3d-4b90-a1b8-969d49c3c2de",
+      "name": "Respond Upload Config Error"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "975a471a-fb97-4cac-8648-e946929c81e6",
+              "leftValue": "={{ $('Build Context').first().json.art_work_provided === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        8432,
+        -544
+      ],
+      "id": "8cf0e1d1-4115-49d5-a0a5-4d39c65f4879",
+      "name": "Artwork Provided?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Build Context').first().json;\nconst ppc = $('Prepare Post Payment Context').first().json;\nconst files = $(\"Call 'order.files'\").first().json;\nconst webhook = $('Webhook').first();\n\nif (!webhook.binary?.artWork) {\n  return [{ json: { skip_artwork: true } }];\n}\n\nconst ext = ctx.art_work_extension ?? 'jpg';\nconst so = ppc.vtiger_so_number ?? ctx.order_id;\n\nreturn [{\n  json: {\n    upload_file_name: `${so}.${ext}`,\n    drive_folder_id: files.drive_folder_id\n  },\n  binary: { data: webhook.binary.artWork }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8672,
+        -864
+      ],
+      "id": "761dce24-3aa1-410d-8235-4c3c3f6919fd",
+      "name": "Attach Artwork",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fFLEyaujBHxKLmri",
+          "mode": "list",
+          "cachedResultName": "order_ledger",
+          "cachedResultUrl": "/projects/9gOu1DNGjYVeCAaR/datatables/fFLEyaujBHxKLmri"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "idem_key",
+              "keyValue": "={{ $('Build Context').first().json.idem_key }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "last_error_code": "ARTWORK_UPLOAD_FAILED",
+            "heartbeat_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "idem_key",
+              "displayName": "idem_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "customer_reference_number",
+              "displayName": "customer_reference_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "customer_id",
+              "displayName": "customer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference_url",
+              "displayName": "reference_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "vtiger_so_id",
+              "displayName": "vtiger_so_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "vtiger_so_number",
+              "displayName": "vtiger_so_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "stripe_pi_id",
+              "displayName": "stripe_pi_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "amount_cents",
+              "displayName": "amount_cents",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "response_json",
+              "displayName": "response_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "payment_attempt",
+              "displayName": "payment_attempt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "payment_error_code",
+              "displayName": "payment_error_code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "payment_error_message",
+              "displayName": "payment_error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "paid_at",
+              "displayName": "paid_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "request_hash",
+              "displayName": "request_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "attempts",
+              "displayName": "attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_error_code",
+              "displayName": "last_error_code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "upload_status",
+              "displayName": "upload_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "heartbeat_at",
+              "displayName": "heartbeat_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "drive_folder_id",
+              "displayName": "drive_folder_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "drive_folder_name",
+              "displayName": "drive_folder_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        9280,
+        -576
+      ],
+      "id": "6d688756-51d1-4cd2-a1fc-ee13991490c2",
+      "name": "Record Artwork Failure"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "name": "={{ $json.upload_file_name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $json.drive_folder_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        9008,
+        -864
+      ],
+      "id": "6578200e-4783-4df3-8372-447181636091",
+      "name": "Upload Artwork",
+      "credentials": {
+        "googleApi": {
+          "id": "8Hb5KOzG2Epo9CcF",
+          "name": "n8n Google Drive Service Account"
+        }
+      },
+      "onError": "continueErrorOutput"
     }
   ],
   "connections": {
@@ -4544,13 +5144,7 @@
     },
     "Students": {
       "main": [
-        [
-          {
-            "node": "Create CSV Data File",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     },
     "Build Confirmation": {
@@ -4649,24 +5243,12 @@
             "index": 0
           }
         ],
-        [
-          {
-            "node": "Build Confirmation",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     },
     "Upload to Drive": {
       "main": [
-        [
-          {
-            "node": "Build Confirmation",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     },
     "Normalize Order": {
@@ -4725,12 +5307,6 @@
             "index": 0
           }
         ]
-      ]
-    },
-    "Has Stored Response?": {
-      "main": [
-        [],
-        []
       ]
     },
     "Claim Ledger": {
@@ -4853,18 +5429,6 @@
         ]
       ]
     },
-    "Ledger Row Exists?": {
-      "main": [
-        [
-          {
-            "node": "Has Stored Response?",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        []
-      ]
-    },
     "Validate Input": {
       "main": [
         [
@@ -4953,7 +5517,7 @@
       "main": [
         [
           {
-            "node": "Claim Ledger",
+            "node": "Check Upload Destination",
             "type": "main",
             "index": 0
           }
@@ -5189,7 +5753,7 @@
       "main": [
         [
           {
-            "node": "Students",
+            "node": "Prepare File Fulfillment Input",
             "type": "main",
             "index": 0
           }
@@ -5474,6 +6038,154 @@
           }
         ]
       ]
+    },
+    "Check Upload Destination": {
+      "main": [
+        [
+          {
+            "node": "Upload Destination OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Destination OK?": {
+      "main": [
+        [
+          {
+            "node": "Claim Ledger",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Upload Config Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare File Fulfillment Input": {
+      "main": [
+        [
+          {
+            "node": "Call 'order.files'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'order.files'": {
+      "main": [
+        [
+          {
+            "node": "File Outcome?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Created (Upload Pending)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File Outcome?": {
+      "main": [
+        [
+          {
+            "node": "Artwork Provided?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Created (Upload Pending)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Created (Upload Pending)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Artwork Provided?": {
+      "main": [
+        [
+          {
+            "node": "Attach Artwork",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Artwork": {
+      "main": [
+        [
+          {
+            "node": "Upload Artwork",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Artwork Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Artwork Failure": {
+      "main": [
+        [
+          {
+            "node": "Build Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Artwork": {
+      "main": [
+        [
+          {
+            "node": "Build Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Artwork Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -5485,21 +6197,6 @@
     "templateCredsSetupCompleted": true
   },
   "nodeGroups": [
-    {
-      "id": "7632e978-d49c-4d78-b00b-363078264339",
-      "name": "Upload datafiles",
-      "nodeIds": [
-        "f062981a-eefd-471d-9ac1-84afd9619226",
-        "2e9b5bbd-4c0b-4406-b870-35c23a165670",
-        "b0b76abf-8361-4ffc-aafb-3433a28034bc",
-        "0935027a-755e-4e09-bd3f-5c5cfb20071f",
-        "a5a713a3-6a34-4cec-a148-9131f71a480b",
-        "db28ef1d-397a-4f42-bfdd-0f8f4379b179",
-        "27b090cb-3872-44f6-9a32-64f12bc579c2",
-        "8d9abb9b-2765-45b6-9876-7bfa9aa42547",
-        "d168e178-7c28-4df1-a3f2-64d36120d4b6"
-      ]
-    },
     {
       "id": "ab2734d7-5fb0-489e-900f-755dda3a94e3",
       "name": "Price order",
@@ -5514,9 +6211,9 @@
     }
   ],
   "pinData": {},
-  "versionId": "10ea211b-93d7-4709-8da4-05b7a74b8c0e",
-  "activeVersionId": "10ea211b-93d7-4709-8da4-05b7a74b8c0e",
-  "versionCounter": 1631,
+  "versionId": "33a9102f-90f6-4d14-a690-f493792204ef",
+  "activeVersionId": "33a9102f-90f6-4d14-a690-f493792204ef",
+  "versionCounter": 1830,
   "triggerCount": 1,
   "sourceWorkflowId": null,
   "tags": [],
@@ -5541,7 +6238,7 @@
     }
   ],
   "versionMetadata": {
-    "name": "Version 10ea211b",
+    "name": "Version 33a9102f",
     "description": ""
   }
 }

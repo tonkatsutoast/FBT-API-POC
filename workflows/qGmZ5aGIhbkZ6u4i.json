@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-09T22:43:36.419Z",
+  "updatedAt": "2026-12-02T21:06:51.738Z",
   "createdAt": "2026-11-04T18:59:48.875Z",
   "id": "qGmZ5aGIhbkZ6u4i",
   "name": "api.authorize",
@@ -221,7 +221,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const customer = $input.first().json;\n\nconst safeCustomer = {\n  customer_id: customer.customer_id,\n  vtiger_account_id: customer.vtiger_account_id,\n  vtiger_contact_id: customer.vtiger_contact_id,\n  vtiger_assigned_user_id: customer.vtiger_assigned_user_id,\n  stripe_customer_id: customer.stripe_customer_id,\n  is_active: customer.is_active,\n};\n\nreturn [{\n  json: {\n    authorized: true,\n    status: 200,\n    customer_id: customer.customer_id,\n    scopes: customer.scopes,\n    required_scope: customer.required_scope,\n    customer: safeCustomer\n  }\n}];"
+        "jsCode": "const customer = $input.first().json;\n\nconst safeCustomer = {\n  customer_id: customer.customer_id,\n  vtiger_account_id: customer.vtiger_account_id,\n  vtiger_contact_id: customer.vtiger_contact_id,\n  vtiger_assigned_user_id: customer.vtiger_assigned_user_id,\n  stripe_customer_id: customer.stripe_customer_id,\n  upload_destination: customer.upload_destination ?? null,\n  is_active: customer.is_active,\n};\n\nreturn [{\n  json: {\n    authorized: true,\n    status: 200,\n    customer_id: customer.customer_id,\n    scopes: customer.scopes,\n    required_scope: customer.required_scope,\n    customer: safeCustomer\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -470,9 +470,9 @@
   },
   "nodeGroups": [],
   "pinData": {},
-  "versionId": "a104991a-adf5-499f-8499-d418ec95eaca",
-  "activeVersionId": "a104991a-adf5-499f-8499-d418ec95eaca",
-  "versionCounter": 139,
+  "versionId": "7e56de81-7a4b-4605-9ceb-f8ec9d80bcc3",
+  "activeVersionId": "7e56de81-7a4b-4605-9ceb-f8ec9d80bcc3",
+  "versionCounter": 141,
   "triggerCount": 0,
   "sourceWorkflowId": null,
   "tags": [],
@@ -497,7 +497,7 @@
     }
   ],
   "versionMetadata": {
-    "name": "Version a104991a",
+    "name": "Version 7e56de81",
     "description": ""
   }
 }
