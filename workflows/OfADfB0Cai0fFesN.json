@@ -1,0 +1,424 @@
+{
+  "updatedAt": "2026-12-03T21:57:58.174Z",
+  "createdAt": "2026-12-03T21:57:58.174Z",
+  "id": "OfADfB0Cai0fFesN",
+  "name": "order.admin.resolve",
+  "description": "Manual operator tool: move a stuck PAYMENT_UNKNOWN/PENDING order back to PAYMENT_FAILED so the customer's reference can be retried.",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "admin/orders/resolve",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": false
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "264ca933-4f3b-4da0-89d0-6a54e4137c5f",
+      "name": "Admin Resolve Webhook",
+      "webhookId": "ff6d8645-a643-4d96-8cd0-5690e0122900",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wXGqqyGNGefL6Ye6",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let b = $json.body ?? {};\nif (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }\n\nconst target = String(b.target ?? '').toUpperCase();\nconst reason = String(b.reason ?? '').trim();\nconst allowed = ['PAYMENT_FAILED'];   // pilot: re-enable the reference only\n\nconst errors = [];\nif (!b.order_id) errors.push('order_id is required (see order_ledger)');\nif (!allowed.includes(target)) errors.push('target must be one of: ' + allowed.join(', '));\nif (reason.length < 5) errors.push('reason is required (>= 5 chars)');\n\nreturn [{ json: {\n  order_id: String(b.order_id ?? ''),\n  target, reason,\n  ok: errors.length === 0,\n  errors\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "564c611e-a708-4b2f-887b-dfb44422a2e3",
+      "name": "Validate"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a3968ece-db3b-4b76-9127-7fec3363c093",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        440,
+        0
+      ],
+      "id": "66491d56-5ba5-4cd1-9202-a085bd5b2711",
+      "name": "Valid?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, errors: $('Validate').first().json.errors } }}",
+        "options": {
+          "responseCode": 422
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        180
+      ],
+      "id": "6ddff706-3836-4961-bde1-d67f94de0f44",
+      "name": "Respond 422"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "order_ledger",
+          "mode": "name"
+        },
+        "operation": "get",
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "order_id",
+              "keyValue": "={{ $json.order_id }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "id": "0c1bce8a-c831-4328-ac25-b2b9a8838206",
+      "name": "Get Row",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6469f17b-8e78-41f2-96c4-c10d1626b94d",
+              "leftValue": "={{ $json.idem_key }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "4e769c05-de35-4fb2-9699-d914db39dbc0",
+              "leftValue": "={{ ['PAYMENT_UNKNOWN','PAYMENT_PENDING'].includes($json.status) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        880,
+        0
+      ],
+      "id": "f7953441-716b-4bad-9f33-f88c533e0ca2",
+      "name": "Resolvable?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'ROW_NOT_RESOLVABLE', order_id: $('Validate').first().json.order_id, status: $('Get Row').first().json.status ?? 'NOT_FOUND' } }}",
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1100,
+        180
+      ],
+      "id": "4e49c441-9c36-4226-8edf-91e3f0a3adf4",
+      "name": "Respond 409"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "order_ledger",
+          "mode": "name"
+        },
+        "operation": "update",
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "idem_key",
+              "keyValue": "={{ $('Get Row').first().json.idem_key }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "={{ $('Get Row').first().json.status }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $('Validate').first().json.target }}",
+            "last_error_code": "MANUAL_RESOLVE",
+            "error_message": "={{ $('Validate').first().json.reason }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_error_code",
+              "displayName": "last_error_code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "81b8e03b-1a4f-49a5-85b9-5c85db396aa2",
+      "name": "Resolve Row",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, order_id: $('Get Row').first().json.order_id, from: $('Get Row').first().json.status, to: $('Validate').first().json.target } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "3aa64715-deb3-4966-bc55-779af9b85f4a",
+      "name": "Respond 200"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'RESOLVE_FAILED', detail: $json.error?.message ?? 'update failed' } }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1320,
+        180
+      ],
+      "id": "68338c83-a82c-4580-989f-443cf9f5b90d",
+      "name": "Respond 500"
+    }
+  ],
+  "connections": {
+    "Admin Resolve Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Get Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 422",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Row": {
+      "main": [
+        [
+          {
+            "node": "Resolvable?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolvable?": {
+      "main": [
+        [
+          {
+            "node": "Resolve Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 409",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Row": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 500",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "afbceb66-d117-468b-9768-78bd6ce6c2d7",
+  "activeVersionId": "afbceb66-d117-468b-9768-78bd6ce6c2d7",
+  "versionCounter": 1,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-03T21:58:26.733Z",
+      "createdAt": "2026-12-03T21:58:26.733Z",
+      "role": "workflow:owner",
+      "workflowId": "OfADfB0Cai0fFesN",
+      "projectId": "9gOu1DNGjYVeCAaR",
+      "project": {
+        "updatedAt": "2026-09-30T17:43:09.124Z",
+        "createdAt": "2026-09-30T17:41:53.765Z",
+        "id": "9gOu1DNGjYVeCAaR",
+        "name": "Daniel Shen <daniel@kitetags.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "0493bab2-90ea-40d1-b295-c05f2b6df92c"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version afbceb66",
+    "description": ""
+  }
+}

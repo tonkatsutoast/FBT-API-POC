@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-10-15T00:45:03.000Z",
+  "updatedAt": "2026-12-03T22:33:00.649Z",
   "createdAt": "2026-09-30T17:45:57.027Z",
   "id": "7hDIIu8oiTCAo2TY",
   "name": "order.process",
@@ -87,7 +87,11 @@
   },
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Qudg3DetKlhXLbM5",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
   },
   "staticData": null,
   "meta": null,
@@ -95,7 +99,7 @@
   "pinData": {},
   "versionId": "f7972899-0aaf-44af-a8dd-b45b61a0b8c1",
   "activeVersionId": "f7972899-0aaf-44af-a8dd-b45b61a0b8c1",
-  "versionCounter": 39,
+  "versionCounter": 40,
   "triggerCount": 0,
   "sourceWorkflowId": null,
   "tags": [],

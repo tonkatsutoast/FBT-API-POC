@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-09T22:21:44.668Z",
+  "updatedAt": "2026-12-03T22:34:18.794Z",
   "createdAt": "2026-11-07T02:04:48.090Z",
   "id": "a34ZvYZqxE2oOnNk",
   "name": "api.auth.gate",
@@ -95,7 +95,11 @@
   },
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Qudg3DetKlhXLbM5",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
   },
   "staticData": null,
   "meta": null,
@@ -103,7 +107,7 @@
   "pinData": {},
   "versionId": "6b249b1f-22e2-43a8-99ce-ca24dabf65be",
   "activeVersionId": "6b249b1f-22e2-43a8-99ce-ca24dabf65be",
-  "versionCounter": 14,
+  "versionCounter": 15,
   "triggerCount": 0,
   "sourceWorkflowId": null,
   "tags": [],

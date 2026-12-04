@@ -1,0 +1,284 @@
+{
+  "updatedAt": "2026-12-03T21:57:58.174Z",
+  "createdAt": "2026-12-03T21:57:58.174Z",
+  "id": "Qudg3DetKlhXLbM5",
+  "name": "ops.error",
+  "description": "Global error handler: marks the ledger row and records a pilot alert.",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "notice": ""
+      },
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b0a53713-b9b9-4e03-a23d-6a4eef86008c",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $json.execution ?? {};\nconst w = $json.workflow ?? {};\nconst err = e.error ?? {};\nconst message = typeof err === 'string' ? err : String(err.message ?? 'unknown');\n\nreturn [{ json: {\n  at: new Date().toISOString(),\n  kind: 'EXECUTION_FAILED',\n  execution_id: String(e.id ?? ''),\n  workflow_id: String(w.id ?? ''),\n  workflow_name: String(w.name ?? ''),\n  last_node: String(e.lastNodeExecuted ?? ''),\n  message,\n  execution_url: String(e.url ?? '')\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "0e2a8a5c-3da3-44a9-9dcf-ede24d3c9565",
+      "name": "Build Alert"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "order_ledger",
+          "mode": "name"
+        },
+        "operation": "update",
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "execution_id",
+              "keyValue": "={{ $('Build Alert').first().json.execution_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "last_error_code": "EXECUTION_FAILED",
+            "error_message": "={{ $('Build Alert').first().json.last_node + ': ' + $('Build Alert').first().json.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "last_error_code",
+              "displayName": "last_error_code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "id": "8b04fe9c-9ca8-4ca7-921b-895969f3c24a",
+      "name": "Mark Ledger",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "pilot_alerts",
+          "mode": "name"
+        },
+        "operation": "insert",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "at": "={{ $('Build Alert').first().json.at }}",
+            "kind": "={{ $('Build Alert').first().json.kind }}",
+            "order_id": "={{ $('Mark Ledger').all()[0]?.json?.order_id ?? '' }}",
+            "idem_key": "={{ $('Mark Ledger').all()[0]?.json?.idem_key ?? '' }}",
+            "execution_id": "={{ $('Build Alert').first().json.execution_id }}",
+            "detail": "={{ $('Build Alert').first().json.workflow_name + ' / ' + $('Build Alert').first().json.last_node + ': ' + $('Build Alert').first().json.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "at",
+              "displayName": "at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kind",
+              "displayName": "kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "idem_key",
+              "displayName": "idem_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "detail",
+              "displayName": "detail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "id": "3c573178-691e-430c-b90c-ac4466ef74d2",
+      "name": "Write Alert",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "id": "a9d5acc9-54e4-4203-a2b5-d387d4213c25",
+      "name": "Done"
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Build Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Alert": {
+      "main": [
+        [
+          {
+            "node": "Mark Ledger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Ledger": {
+      "main": [
+        [
+          {
+            "node": "Write Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Alert": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "e5e1db25-6746-4ce1-a731-397d34f8e47f",
+  "activeVersionId": "e5e1db25-6746-4ce1-a731-397d34f8e47f",
+  "versionCounter": 1,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-03T21:58:22.637Z",
+      "createdAt": "2026-12-03T21:58:22.637Z",
+      "role": "workflow:owner",
+      "workflowId": "Qudg3DetKlhXLbM5",
+      "projectId": "9gOu1DNGjYVeCAaR",
+      "project": {
+        "updatedAt": "2026-09-30T17:43:09.124Z",
+        "createdAt": "2026-09-30T17:41:53.765Z",
+        "id": "9gOu1DNGjYVeCAaR",
+        "name": "Daniel Shen <daniel@kitetags.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "0493bab2-90ea-40d1-b295-c05f2b6df92c"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version e5e1db25",
+    "description": ""
+  }
+}

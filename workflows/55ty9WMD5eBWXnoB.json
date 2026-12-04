@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-19T20:04:31.130Z",
+  "updatedAt": "2026-12-03T22:32:06.204Z",
   "createdAt": "2026-11-11T19:05:04.348Z",
   "id": "55ty9WMD5eBWXnoB",
   "name": "order.pay",
@@ -3050,7 +3050,11 @@
   },
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Qudg3DetKlhXLbM5",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
   },
   "staticData": null,
   "meta": null,
@@ -3058,7 +3062,7 @@
   "pinData": {},
   "versionId": "d87c6712-1044-48a4-86a1-a140e9483d4d",
   "activeVersionId": "d87c6712-1044-48a4-86a1-a140e9483d4d",
-  "versionCounter": 445,
+  "versionCounter": 446,
   "triggerCount": 0,
   "sourceWorkflowId": null,
   "tags": [],
