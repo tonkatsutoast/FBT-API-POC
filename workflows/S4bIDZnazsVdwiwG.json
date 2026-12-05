@@ -1,0 +1,655 @@
+{
+  "updatedAt": "2026-12-04T22:24:03.000Z",
+  "createdAt": "2026-12-04T22:20:38.801Z",
+  "id": "S4bIDZnazsVdwiwG",
+  "name": "order.stale_sweeper",
+  "description": null,
+  "active": false,
+  "isArchived": true,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 59
+            }
+          ]
+        }
+      },
+      "id": "60a905af-0af9-4dbb-af69-b9de22a757a1",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "env_config",
+          "mode": "name"
+        },
+        "returnAll": true
+      },
+      "id": "193a89f4-b968-4d2d-ad86-beb348a82938",
+      "name": "Load Config",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        192,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ------------------------------------------------------------\n// Tunables. Change these here, not in node parameters.\n// ------------------------------------------------------------\nconst DEFAULTS = {\n  stale_minutes: 10,  // PROCESSING older than this is eligible for reclaim\n  stuck_minutes: 15,  // PAID / PAYMENT_UNKNOWN / SO_CREATED older than this -> alert only\n  max_rows: 25,       // hard cap per sweep; exceeding it raises SWEEPER_OVERFLOW\n};\n\nconst rows = $input.all().map(i => i.json ?? {});\nconst pick = (k) => {\n  const hit = rows.find(r => String(r.name ?? '').trim() === k);\n  return hit ? String(hit.value ?? '').trim() : '';\n};\n\nconst vtigerBaseUrl = pick('vtiger_base_url');\nif (!vtigerBaseUrl) {\n  throw new Error('env_config is missing vtiger_base_url — refusing to sweep');\n}\n\nreturn [{ json: {\n  ...DEFAULTS,\n  vtiger_base_url: vtigerBaseUrl,\n  vtiger_assigned_user_id: pick('vtiger_assigned_user_id'),\n  sweep_execution_id: String($execution.id),\n} }];"
+      },
+      "id": "e5d401b6-435f-44a7-936e-37cbd8dc3cf1",
+      "name": "Build Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "order_ledger",
+          "mode": "name"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "keyValue": "PROCESSING"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "PAID"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "PAYMENT_UNKNOWN"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "SO_CREATED"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "6086feec-eeeb-4ddf-ab5b-d9484775d412",
+      "name": "Get Candidate Rows",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        400
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Classify candidates into the two actions this sweeper is allowed to take.\n//   reclaim -> take the claim and hand off to order.stale_reclaim\n//   alert   -> write to pilot_alerts, never touch the row\n\nconst cfg = $('Build Config').first().json;\nconst STUCK = ['PAID', 'PAYMENT_UNKNOWN', 'SO_CREATED'];\n\nfunction ageMinutes(v) {\n  if (v === null || v === undefined || v === '') return Infinity; // no heartbeat = definitely stale\n  let s = String(v).trim().replace(' ', 'T');\n  if (!/[zZ]$|[+-]\\d{2}:?\\d{2}$/.test(s)) s += 'Z';\n  const t = Date.parse(s);\n  return Number.isNaN(t) ? Infinity : (Date.now() - t) / 60000;\n}\n\nconst staleAfter = Number(cfg.stale_minutes);\nconst stuckAfter = Number(cfg.stuck_minutes);\n\nconst out = [];\nfor (const item of $input.all()) {\n  const row = item.json ?? {};\n  const status = String(row.status ?? '').toUpperCase();\n  const age = ageMinutes(row.heartbeat_at ?? row.updatedAt);\n\n  let action = null;\n  if (status === 'PROCESSING' && age >= staleAfter) action = 'reclaim';\n  else if (STUCK.includes(status) && age >= stuckAfter) action = 'alert';\n  if (!action) continue;\n\n  out.push({ json: {\n    ...row,\n    action,\n    age_minutes: Number.isFinite(age) ? Math.round(age) : -1,\n  } });\n}\n\nif (out.length === 0) return [];\n\n// Overflow is a symptom of something systemic, not a queue to grind through.\nif (out.length > Number(cfg.max_rows)) {\n  return [{ json: {\n    action: 'alert',\n    overflow: true,\n    order_id: '',\n    idem_key: '',\n    execution_id: '',\n    age_minutes: 0,\n    detail: `SWEEPER_OVERFLOW: ${out.length} eligible rows exceeds max_rows=${cfg.max_rows}`,\n  } }];\n}\n\nreturn out;"
+      },
+      "id": "3d7296b2-e3e4-4cea-906f-8f706d6b2049",
+      "name": "Classify",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b1f0c0de-0006-4000-8000-000000000006",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "reclaim",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "19380b6c-f229-4a0a-9c3e-60c2142c6cfc",
+      "name": "Is Reclaim?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1008,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "order_ledger",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "idem_key",
+              "keyValue": "={{ $json.idem_key }}"
+            },
+            {
+              "keyName": "execution_id",
+              "keyValue": "={{ $json.execution_id }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "PROCESSING"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "execution_id": "={{ $execution.id }}",
+            "heartbeat_at": "={{ $now.toISO() }}",
+            "attempts": "={{ Number($json.attempts ?? 0) + 1 }}",
+            "last_error_code": "STALE_RECLAIMED"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "heartbeat_at",
+              "displayName": "heartbeat_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "date",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "attempts",
+              "displayName": "attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_error_code",
+              "displayName": "last_error_code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5b7ab4a9-58c9-4504-af04-0bb9ac27b8df",
+      "name": "Take Claim",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1216,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "api_customers",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "customer_id",
+              "keyValue": "={{ $json.customer_id }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "5ddaa5f1-8b8e-4ea4-ac53-8b7b08191a3b",
+      "name": "Get Customer",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1424,
+        288
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Y8gPSf0NmFZKIvKK",
+          "mode": "list",
+          "cachedResultName": "order.stale_reclaim",
+          "cachedResultUrl": "/workflow/Y8gPSf0NmFZKIvKK"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "idem_key": "={{ $('Take Claim').item.json.idem_key }}",
+            "claim_execution_id": "={{ $execution.id }}",
+            "request_id": "={{ 'sweep-' + $execution.id + '-' + $('Take Claim').item.json.idem_key }}",
+            "vtiger_base_url": "={{ $('Build Config').first().json.vtiger_base_url }}",
+            "vtiger_account_id": "={{ $json.vtiger_account_id ?? '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "idem_key",
+              "displayName": "idem_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "claim_execution_id",
+              "displayName": "claim_execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "vtiger_base_url",
+              "displayName": "vtiger_base_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "vtiger_account_id",
+              "displayName": "vtiger_account_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "bb1d78c2-6548-4aa7-888c-ba4b6f66449d",
+      "name": "Call 'order.stale_reclaim'",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1632,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalise the worker outcome into a pilot_alerts row.\n// NOTE: this sweeper NEVER resumes payment. resume_payment is recorded and alerted only.\n\nconst claimed = $('Take Claim').first()?.json ?? {};\nconst res = $json ?? {};\nconst outcome = String(res.outcome ?? 'unknown');\n\nreturn [{ json: {\n  at: new Date().toISOString(),\n  kind: 'SWEEP_' + outcome.toUpperCase(),\n  order_id: String(res.order_id ?? claimed.order_id ?? ''),\n  idem_key: String(res.idem_key ?? claimed.idem_key ?? ''),\n  execution_id: String($execution.id),\n  detail: `reclaimed attempt=${claimed.attempts ?? '?'} -> outcome=${outcome} status=${res.status ?? '?'} so=${res.vtiger_so_id ?? '-'} err=${res.last_error_code ?? '-'}`,\n} }];"
+      },
+      "id": "6eaaf118-eb88-46aa-8623-d3ce460f1a7c",
+      "name": "Format Reclaim Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Rows that are already past the processing stage are never modified.\n// They are surfaced for a human, because resuming payment is a decision, not an automation.\n\nreturn $input.all().map((item) => {\n  const r = item.json ?? {};\n  const overflow = r.overflow === true;\n  return { json: {\n    at: new Date().toISOString(),\n    kind: overflow ? 'SWEEPER_OVERFLOW' : 'STUCK_' + String(r.status ?? 'UNKNOWN').toUpperCase(),\n    order_id: String(r.order_id ?? ''),\n    idem_key: String(r.idem_key ?? ''),\n    execution_id: String(r.execution_id ?? ''),\n    detail: overflow\n      ? String(r.detail ?? 'overflow')\n      : `status=${r.status} age=${r.age_minutes}m so=${r.vtiger_so_id ?? '-'} err=${r.last_error_code ?? '-'}`,\n  } };\n});"
+      },
+      "id": "25c9988e-fd75-42bc-99b9-ca1b233974c1",
+      "name": "Format Stuck Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "pilot_alerts",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "at": "={{ $json.at }}",
+            "kind": "={{ $json.kind }}",
+            "order_id": "={{ $json.order_id }}",
+            "idem_key": "={{ $json.idem_key }}",
+            "execution_id": "={{ $json.execution_id }}",
+            "detail": "={{ $json.detail }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "at",
+              "displayName": "at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kind",
+              "displayName": "kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "idem_key",
+              "displayName": "idem_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "detail",
+              "displayName": "detail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f22c5b20-632e-488b-a722-33c63738b773",
+      "name": "Write Alert",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2048,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## order.stale_sweeper\n\nBackstop for rows the error workflow cannot see (container killed mid-run, or an execution that ended without settling the row).\n\n**Reclaim** — `PROCESSING` older than `stale_minutes` (default 10). Takes the claim with a compare-and-swap on `execution_id`, then hands off to `order.stale_reclaim`. `attempts` increments there, so the worker's `> 3` ceiling starts working.\n\n**Alert** — `PAID` / `PAYMENT_UNKNOWN` / `SO_CREATED` older than `stuck_minutes` (default 15) are written to `pilot_alerts` and never modified. Resuming payment is a human decision.\n\nTunables live in the `Build Config` Code node.\n\nCost: 1 execution per fire. At 60 min = ~730/month.",
+        "height": 300,
+        "width": 460,
+        "color": 5
+      },
+      "id": "c31a006a-a9f5-4e55-a056-d8b165288fe1",
+      "name": "README",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Load Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Config": {
+      "main": [
+        [
+          {
+            "node": "Build Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Config": {
+      "main": [
+        [
+          {
+            "node": "Get Candidate Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Candidate Rows": {
+      "main": [
+        [
+          {
+            "node": "Classify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify": {
+      "main": [
+        [
+          {
+            "node": "Is Reclaim?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Reclaim?": {
+      "main": [
+        [
+          {
+            "node": "Take Claim",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Stuck Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Take Claim": {
+      "main": [
+        [
+          {
+            "node": "Get Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Customer": {
+      "main": [
+        [
+          {
+            "node": "Call 'order.stale_reclaim'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'order.stale_reclaim'": {
+      "main": [
+        [
+          {
+            "node": "Format Reclaim Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Reclaim Alert": {
+      "main": [
+        [
+          {
+            "node": "Write Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Stuck Alert": {
+      "main": [
+        [
+          {
+            "node": "Write Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "0b07899f-7822-4edb-bc9d-6dfd24b86ccb",
+  "activeVersionId": null,
+  "versionCounter": 3,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-04T22:20:38.806Z",
+      "createdAt": "2026-12-04T22:20:38.806Z",
+      "role": "workflow:owner",
+      "workflowId": "S4bIDZnazsVdwiwG",
+      "projectId": "9gOu1DNGjYVeCAaR",
+      "project": {
+        "updatedAt": "2026-09-30T17:43:09.124Z",
+        "createdAt": "2026-09-30T17:41:53.765Z",
+        "id": "9gOu1DNGjYVeCAaR",
+        "name": "Daniel Shen <daniel@kitetags.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "0493bab2-90ea-40d1-b295-c05f2b6df92c"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}
