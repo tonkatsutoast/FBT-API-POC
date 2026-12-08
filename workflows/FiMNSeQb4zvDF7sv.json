@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03T22:32:39.504Z",
+  "updatedAt": "2026-12-08T22:23:38.586Z",
   "createdAt": "2026-12-02T19:39:40.647Z",
   "id": "FiMNSeQb4zvDF7sv",
   "name": "order.files",
@@ -493,7 +493,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const t = $('When Executed by Another Workflow').first().json;\nconst lineItems = JSON.parse(t.line_items_json || '[]');\nconst folderId = $('Record Order Folder').first().json.drive_folder_id;\nconst ref = String(t.customer_reference_number ?? '').trim();\nconst refSafe = ref.replace(/[\\/\\\\:*?\"<>|']/g, '-').replace(/\\s+/g, ' ').trim();\nconst files = [];\nfor (let i = 0; i < lineItems.length; i++) {\n  const li = lineItems[i] ?? {};\n  const rawRows = Array.isArray(li.personalizationData) ? li.personalizationData : [];\n  const rows = [];\n  for (const raw of rawRows) {\n    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;\n    const row = {};\n    for (const [key, value] of Object.entries(raw)) { if (key) row[key] = value ?? ''; }\n    if (Object.values(row).some(v => v !== '')) rows.push(row);\n  }\n  if (!rows.length) continue;\n  const columns = [];\n  const seen = new Set();\n  for (const row of rows) for (const key of Object.keys(row)) if (!seen.has(key)) { seen.add(key); columns.push(key); }\n  const normalized = rows.map(row => { const out = {}; for (const c of columns) out[c] = row[c] ?? ''; return out; });\n  const jobName = String(li.jobName ?? li.productNumber ?? li.sku ?? 'Order').trim();\n  const jobSafe = jobName.replace(/[\\/\\\\:*?\"<>|']/g, '-').replace(/\\s+/g, ' ').trim();\n  files.push({ json: {\n    line_item_index: i + 1,\n    jobName,\n    columns,\n    rows: normalized,\n    rows_json: JSON.stringify(normalized),\n    row_count: normalized.length,\n    file_name: `${refSafe}CustomerVariableDataFile${i + 1}-${jobSafe}.csv`,\n    drive_folder_id: folderId,\n    customer_reference_number: ref\n  }});\n}\nif (files.length === 0) {\n  return [{\n    json: {\n      file_name: null,\n      row_count: 0,\n      drive_folder_id: folderId,\n      customer_reference_number: ref\n    }\n  }];\n}\nreturn files;"
+        "jsCode": "const t = $('When Executed by Another Workflow').first().json;\nconst lineItems = JSON.parse(t.line_items_json || '[]');\nconst folderId = $('Record Order Folder').first().json.drive_folder_id;\n\nconst soNo    = String(t.so_number ?? '').trim();\nconst custRef = String(t.customer_reference_number ?? '').trim();\nconst refBase = soNo || custRef;            // SO number wins; customer ref is the fallback\nconst refSafe = refBase.replace(/[\\/\\\\:*?\"<>|']/g, '-').replace(/\\s+/g, ' ').trim();\n\nconst files = [];\nfor (let i = 0; i < lineItems.length; i++) {\n  const li = lineItems[i] ?? {};\n  const rawRows = Array.isArray(li.personalizationData) ? li.personalizationData : [];\n  const rows = [];\n  for (const raw of rawRows) {\n    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;\n    const row = {};\n    for (const [key, value] of Object.entries(raw)) { if (key) row[key] = value ?? ''; }\n    if (Object.values(row).some(v => v !== '')) rows.push(row);\n  }\n  if (!rows.length) continue;\n  const columns = [];\n  const seen = new Set();\n  for (const row of rows) for (const key of Object.keys(row)) if (!seen.has(key)) { seen.add(key); columns.push(key); }\n  const normalized = rows.map(row => { const out = {}; for (const c of columns) out[c] = row[c] ?? ''; return out; });\n  const jobName = String(li.jobName ?? li.productNumber ?? li.sku ?? 'Order').trim();\n  const jobSafe = jobName.replace(/[\\/\\\\:*?\"<>|']/g, '-').replace(/\\s+/g, ' ').trim();\n  files.push({ json: {\n    line_item_index: i + 1,\n    jobName,\n    columns,\n    rows: normalized,\n    rows_json: JSON.stringify(normalized),\n    row_count: normalized.length,\n    file_name: `${refSafe}CustomerVariableDataFile${i + 1}-${jobSafe}.csv`,\n    drive_folder_id: folderId,\n    so_number: soNo,\n    customer_reference_number: custRef\n  }});\n}\nif (files.length === 0) {\n  return [{\n    json: {\n      file_name: null,\n      row_count: 0,\n      drive_folder_id: folderId,\n      so_number: soNo,\n      customer_reference_number: custRef\n    }\n  }];\n}\nreturn files;"
       },
       "id": "9281332c-bfff-4252-b624-338cbde2e2fb",
       "name": "Prepare CSV Files",
@@ -1112,9 +1112,9 @@
   },
   "nodeGroups": [],
   "pinData": {},
-  "versionId": "c6e91971-c7c9-4868-bfc7-64c2445798ea",
-  "activeVersionId": "c6e91971-c7c9-4868-bfc7-64c2445798ea",
-  "versionCounter": 8,
+  "versionId": "b27a4584-15fa-434e-8e2b-29ced27d1160",
+  "activeVersionId": "b27a4584-15fa-434e-8e2b-29ced27d1160",
+  "versionCounter": 9,
   "triggerCount": 0,
   "sourceWorkflowId": null,
   "tags": [],
@@ -1139,7 +1139,7 @@
     }
   ],
   "versionMetadata": {
-    "name": "Version c6e91971",
+    "name": "Version b27a4584",
     "description": ""
   }
 }
