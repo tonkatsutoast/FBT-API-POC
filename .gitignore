@@ -1,2 +1,5 @@
 .env
 credentials/
+scratchFiles/
+deploy/seed/
+n8n_cloud_api_key.txt
