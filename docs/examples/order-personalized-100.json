@@ -1,0 +1,946 @@
+{
+  "customerReferenceNumber": "TEST-PERS-0001",
+  "referenceNumber": "Example order: 100 personalized cards (one per row) plus 50 stickers with no personalization",
+  "customerId": "TEST-906907",
+  "workLocation": "CSB",
+  "billing": {
+    "firstName": "Rick",
+    "lastName": "Grimes",
+    "company": "Test Only Org",
+    "email": "rickgrimes@test.com",
+    "address1": "1234 Main St",
+    "city": "San Francisco",
+    "state": "CA",
+    "postcode": "94112",
+    "country": "US",
+    "phone": "415-555-1212"
+  },
+  "shipping": {
+    "firstName": "Jane",
+    "lastName": "Doe",
+    "company": "Top Rated Unified School District",
+    "address1": "5678 Grand Ave",
+    "address2": "Transportation Office",
+    "city": "Cupertino",
+    "state": "CA",
+    "postcode": "95014",
+    "country": "US",
+    "phone": "408-555-1212"
+  },
+  "lineItems": [
+    {
+      "sku": "21-2735-CSB-PRINT",
+      "productNumber": "21-2735",
+      "quantity": 100,
+      "jobName": "Top Rated USD Student Cards 2026-27",
+      "personalizationData": [
+        {
+          "firstName": "José",
+          "lastName": "Smith-Lopez",
+          "studentId": "1000",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "7",
+          "busRoute": "Route 21"
+        },
+        {
+          "firstName": "Sophia",
+          "lastName": "Nguyen",
+          "studentId": "1001",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "9",
+          "busRoute": "Route 4"
+        },
+        {
+          "firstName": "Zoë",
+          "lastName": "Moore",
+          "studentId": "1002",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "1",
+          "busRoute": "Route 17"
+        },
+        {
+          "firstName": "Elijah",
+          "lastName": "Martinez",
+          "studentId": "1003",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "2",
+          "busRoute": "Route 14"
+        },
+        {
+          "firstName": "Chloé",
+          "lastName": "Nguyen",
+          "studentId": "1004",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "4",
+          "busRoute": "Route 3"
+        },
+        {
+          "firstName": "Amelia",
+          "lastName": "Davis",
+          "studentId": "1005",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "1",
+          "busRoute": "Route 19"
+        },
+        {
+          "firstName": "Olivia",
+          "lastName": "García",
+          "studentId": "1006",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "11",
+          "busRoute": "Route 21"
+        },
+        {
+          "firstName": "Jackson",
+          "lastName": "Martinez",
+          "studentId": "1007",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "10",
+          "busRoute": "Route 19"
+        },
+        {
+          "firstName": "Aiden",
+          "lastName": "Martinez",
+          "studentId": "1008",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "4",
+          "busRoute": "Route 2"
+        },
+        {
+          "firstName": "Amelia",
+          "lastName": "Smith-Lopez",
+          "studentId": "1009",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "5",
+          "busRoute": "Route 14"
+        },
+        {
+          "firstName": "Mateo",
+          "lastName": "Hernández",
+          "studentId": "1010",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "2",
+          "busRoute": "Route 19"
+        },
+        {
+          "firstName": "Mia",
+          "lastName": "Hernández",
+          "studentId": "1011",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "11",
+          "busRoute": "Route 6"
+        },
+        {
+          "firstName": "Olivia",
+          "lastName": "Moore",
+          "studentId": "1012",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "10",
+          "busRoute": "Route 21"
+        },
+        {
+          "firstName": "Elijah",
+          "lastName": "Rodríguez",
+          "studentId": "1013",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "2",
+          "busRoute": "Route 18"
+        },
+        {
+          "firstName": "Priya",
+          "lastName": "Nguyen",
+          "studentId": "1014",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "10",
+          "busRoute": "Route 2"
+        },
+        {
+          "firstName": "Evelyn",
+          "lastName": "Patel",
+          "studentId": "1015",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "8",
+          "busRoute": "Route 22"
+        },
+        {
+          "firstName": "Amelia",
+          "lastName": "Davis",
+          "studentId": "1016",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "6",
+          "busRoute": "Route 15"
+        },
+        {
+          "firstName": "Jackson",
+          "lastName": "Wilson",
+          "studentId": "1017",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "6",
+          "busRoute": "Route 10"
+        },
+        {
+          "firstName": "Isabella",
+          "lastName": "Kim",
+          "studentId": "1018",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "12",
+          "busRoute": "Route 8"
+        },
+        {
+          "firstName": "Noah",
+          "lastName": "Moore",
+          "studentId": "1019",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "5",
+          "busRoute": "Route 17"
+        },
+        {
+          "firstName": "Harper",
+          "lastName": "Williams",
+          "studentId": "1020",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "12",
+          "busRoute": "Route 15"
+        },
+        {
+          "firstName": "Mia",
+          "lastName": "Taylor",
+          "studentId": "1021",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "2",
+          "busRoute": "Route 4"
+        },
+        {
+          "firstName": "Benjamin",
+          "lastName": "Davis",
+          "studentId": "1022",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "3",
+          "busRoute": "Route 11"
+        },
+        {
+          "firstName": "Mateo",
+          "lastName": "Lee",
+          "studentId": "1023",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "7",
+          "busRoute": "Route 2"
+        },
+        {
+          "firstName": "Kenji",
+          "lastName": "Nguyen",
+          "studentId": "1024",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "9",
+          "busRoute": "Route 19"
+        },
+        {
+          "firstName": "Omar",
+          "lastName": "Williams",
+          "studentId": "1025",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "6",
+          "busRoute": "Route 23"
+        },
+        {
+          "firstName": "Zoë",
+          "lastName": "Taylor",
+          "studentId": "1026",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "8",
+          "busRoute": "Route 19"
+        },
+        {
+          "firstName": "Omar",
+          "lastName": "Wilson",
+          "studentId": "1027",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "2",
+          "busRoute": "Route 3"
+        },
+        {
+          "firstName": "Lucas",
+          "lastName": "Lee",
+          "studentId": "1028",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "12",
+          "busRoute": "Route 22"
+        },
+        {
+          "firstName": "Noah",
+          "lastName": "Martinez",
+          "studentId": "1029",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "12",
+          "busRoute": "Route 23"
+        },
+        {
+          "firstName": "Mia",
+          "lastName": "Moore",
+          "studentId": "1030",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "11",
+          "busRoute": "Route 15"
+        },
+        {
+          "firstName": "Mia",
+          "lastName": "Brown",
+          "studentId": "1031",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "11",
+          "busRoute": "Route 12"
+        },
+        {
+          "firstName": "Liam",
+          "lastName": "Wilson",
+          "studentId": "1032",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "6",
+          "busRoute": "Route 6"
+        },
+        {
+          "firstName": "Evelyn",
+          "lastName": "O'Brien",
+          "studentId": "1033",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "8",
+          "busRoute": "Route 2"
+        },
+        {
+          "firstName": "Elijah",
+          "lastName": "Chen",
+          "studentId": "1034",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "3",
+          "busRoute": "Route 24"
+        },
+        {
+          "firstName": "Isabella",
+          "lastName": "Brown",
+          "studentId": "1035",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "7",
+          "busRoute": "Route 16"
+        },
+        {
+          "firstName": "Noah",
+          "lastName": "Kim",
+          "studentId": "1036",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "8",
+          "busRoute": "Route 13"
+        },
+        {
+          "firstName": "Amelia",
+          "lastName": "Johnson",
+          "studentId": "1037",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "3",
+          "busRoute": "Route 14"
+        },
+        {
+          "firstName": "Henry",
+          "lastName": "Hernández",
+          "studentId": "1038",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "5",
+          "busRoute": "Route 23"
+        },
+        {
+          "firstName": "Chloé",
+          "lastName": "Rodríguez",
+          "studentId": "1039",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "11",
+          "busRoute": "Route 13"
+        },
+        {
+          "firstName": "Isabella",
+          "lastName": "Smith-Lopez",
+          "studentId": "1040",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "2",
+          "busRoute": "Route 6"
+        },
+        {
+          "firstName": "Mateo",
+          "lastName": "García",
+          "studentId": "1041",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "11",
+          "busRoute": "Route 8"
+        },
+        {
+          "firstName": "Liam",
+          "lastName": "Lee",
+          "studentId": "1042",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "10",
+          "busRoute": "Route 6"
+        },
+        {
+          "firstName": "Lucas",
+          "lastName": "Chen",
+          "studentId": "1043",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "1",
+          "busRoute": "Route 5"
+        },
+        {
+          "firstName": "Chloé",
+          "lastName": "Hernández",
+          "studentId": "1044",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "6",
+          "busRoute": "Route 20"
+        },
+        {
+          "firstName": "Jackson",
+          "lastName": "Williams",
+          "studentId": "1045",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "3",
+          "busRoute": "Route 23"
+        },
+        {
+          "firstName": "Henry",
+          "lastName": "Thompson",
+          "studentId": "1046",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "10",
+          "busRoute": "Route 21"
+        },
+        {
+          "firstName": "Kenji",
+          "lastName": "Martinez",
+          "studentId": "1047",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "8",
+          "busRoute": "Route 22"
+        },
+        {
+          "firstName": "Omar",
+          "lastName": "Hernández",
+          "studentId": "1048",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "7",
+          "busRoute": "Route 13"
+        },
+        {
+          "firstName": "Aiden",
+          "lastName": "Brown",
+          "studentId": "1049",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "2",
+          "busRoute": "Route 16"
+        },
+        {
+          "firstName": "Mai",
+          "lastName": "Brown",
+          "studentId": "1050",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "1",
+          "busRoute": "Route 7"
+        },
+        {
+          "firstName": "Noah",
+          "lastName": "Patel",
+          "studentId": "1051",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "8",
+          "busRoute": "Route 6"
+        },
+        {
+          "firstName": "Olivia",
+          "lastName": "Williams",
+          "studentId": "1052",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "10",
+          "busRoute": "Route 2"
+        },
+        {
+          "firstName": "Olivia",
+          "lastName": "Anderson",
+          "studentId": "1053",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "10",
+          "busRoute": "Route 5"
+        },
+        {
+          "firstName": "Amelia",
+          "lastName": "O'Brien",
+          "studentId": "1054",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "6",
+          "busRoute": "Route 20"
+        },
+        {
+          "firstName": "Liam",
+          "lastName": "Nguyen",
+          "studentId": "1055",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "4",
+          "busRoute": "Route 20"
+        },
+        {
+          "firstName": "Aiden",
+          "lastName": "Smith-Lopez",
+          "studentId": "1056",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "11",
+          "busRoute": "Route 9"
+        },
+        {
+          "firstName": "Zoë",
+          "lastName": "Taylor",
+          "studentId": "1057",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "6",
+          "busRoute": "Route 16"
+        },
+        {
+          "firstName": "Olivia",
+          "lastName": "O'Brien",
+          "studentId": "1058",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "8",
+          "busRoute": "Route 15"
+        },
+        {
+          "firstName": "Harper",
+          "lastName": "Lee",
+          "studentId": "1059",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "5",
+          "busRoute": "Route 3"
+        },
+        {
+          "firstName": "Mateo",
+          "lastName": "O'Brien",
+          "studentId": "1060",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "12",
+          "busRoute": "Route 11"
+        },
+        {
+          "firstName": "Arjun",
+          "lastName": "Johnson",
+          "studentId": "1061",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "8",
+          "busRoute": "Route 23"
+        },
+        {
+          "firstName": "Ava",
+          "lastName": "Thompson",
+          "studentId": "1062",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "1",
+          "busRoute": "Route 7"
+        },
+        {
+          "firstName": "Benjamin",
+          "lastName": "Rodríguez",
+          "studentId": "1063",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "3",
+          "busRoute": "Route 23"
+        },
+        {
+          "firstName": "Amelia",
+          "lastName": "Anderson",
+          "studentId": "1064",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "9",
+          "busRoute": "Route 10"
+        },
+        {
+          "firstName": "Mai",
+          "lastName": "Nguyen",
+          "studentId": "1065",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "12",
+          "busRoute": "Route 9"
+        },
+        {
+          "firstName": "Benjamin",
+          "lastName": "Rodríguez",
+          "studentId": "1066",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "3",
+          "busRoute": "Route 12"
+        },
+        {
+          "firstName": "Fatima",
+          "lastName": "García",
+          "studentId": "1067",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "9",
+          "busRoute": "Route 18"
+        },
+        {
+          "firstName": "Fatima",
+          "lastName": "Thompson",
+          "studentId": "1068",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "6",
+          "busRoute": "Route 21"
+        },
+        {
+          "firstName": "Isabella",
+          "lastName": "Taylor",
+          "studentId": "1069",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "4",
+          "busRoute": "Route 8"
+        },
+        {
+          "firstName": "Grace",
+          "lastName": "Brown",
+          "studentId": "1070",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "12",
+          "busRoute": "Route 8"
+        },
+        {
+          "firstName": "Elijah",
+          "lastName": "Thompson",
+          "studentId": "1071",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "8",
+          "busRoute": "Route 12"
+        },
+        {
+          "firstName": "Arjun",
+          "lastName": "Anderson",
+          "studentId": "1072",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "1",
+          "busRoute": "Route 9"
+        },
+        {
+          "firstName": "Harper",
+          "lastName": "Johnson",
+          "studentId": "1073",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "4",
+          "busRoute": "Route 23"
+        },
+        {
+          "firstName": "Evelyn",
+          "lastName": "Rodríguez",
+          "studentId": "1074",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "8",
+          "busRoute": "Route 24"
+        },
+        {
+          "firstName": "Zoë",
+          "lastName": "Rodríguez",
+          "studentId": "1075",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "2",
+          "busRoute": "Route 8"
+        },
+        {
+          "firstName": "Olivia",
+          "lastName": "García",
+          "studentId": "1076",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "8",
+          "busRoute": "Route 7"
+        },
+        {
+          "firstName": "José",
+          "lastName": "Patel",
+          "studentId": "1077",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "8",
+          "busRoute": "Route 20"
+        },
+        {
+          "firstName": "Nora",
+          "lastName": "Taylor",
+          "studentId": "1078",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "1",
+          "busRoute": "Route 16"
+        },
+        {
+          "firstName": "Leo",
+          "lastName": "Rodríguez",
+          "studentId": "1079",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "11",
+          "busRoute": "Route 3"
+        },
+        {
+          "firstName": "Grace",
+          "lastName": "O'Brien",
+          "studentId": "1080",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "7",
+          "busRoute": "Route 23"
+        },
+        {
+          "firstName": "Fatima",
+          "lastName": "Patel",
+          "studentId": "1081",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "8",
+          "busRoute": "Route 6"
+        },
+        {
+          "firstName": "Chloé",
+          "lastName": "Williams",
+          "studentId": "1082",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "2",
+          "busRoute": "Route 24"
+        },
+        {
+          "firstName": "Aiden",
+          "lastName": "Wilson",
+          "studentId": "1083",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "7",
+          "busRoute": "Route 24"
+        },
+        {
+          "firstName": "Noah",
+          "lastName": "Kim",
+          "studentId": "1084",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "3",
+          "busRoute": "Route 5"
+        },
+        {
+          "firstName": "Liam",
+          "lastName": "Smith-Lopez",
+          "studentId": "1085",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "10",
+          "busRoute": "Route 15"
+        },
+        {
+          "firstName": "Omar",
+          "lastName": "Smith-Lopez",
+          "studentId": "1086",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "10",
+          "busRoute": "Route 20"
+        },
+        {
+          "firstName": "Harper",
+          "lastName": "Rodríguez",
+          "studentId": "1087",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "3",
+          "busRoute": "Route 18"
+        },
+        {
+          "firstName": "Amelia",
+          "lastName": "Smith-Lopez",
+          "studentId": "1088",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "1",
+          "busRoute": "Route 1"
+        },
+        {
+          "firstName": "Omar",
+          "lastName": "O'Brien",
+          "studentId": "1089",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "9",
+          "busRoute": "Route 24"
+        },
+        {
+          "firstName": "Leo",
+          "lastName": "Smith-Lopez",
+          "studentId": "1090",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "7",
+          "busRoute": "Route 7"
+        },
+        {
+          "firstName": "Grace",
+          "lastName": "Patel",
+          "studentId": "1091",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "1",
+          "busRoute": "Route 9"
+        },
+        {
+          "firstName": "Elijah",
+          "lastName": "Chen",
+          "studentId": "1092",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "9",
+          "busRoute": "Route 8"
+        },
+        {
+          "firstName": "Fatima",
+          "lastName": "Moore",
+          "studentId": "1093",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "6",
+          "busRoute": "Route 9"
+        },
+        {
+          "firstName": "Amelia",
+          "lastName": "Davis",
+          "studentId": "1094",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "3",
+          "busRoute": "Route 2"
+        },
+        {
+          "firstName": "Leo",
+          "lastName": "Rodríguez",
+          "studentId": "1095",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "8",
+          "busRoute": "Route 22"
+        },
+        {
+          "firstName": "Jackson",
+          "lastName": "Thompson",
+          "studentId": "1096",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "7",
+          "busRoute": "Route 17"
+        },
+        {
+          "firstName": "Mateo",
+          "lastName": "Hernández",
+          "studentId": "1097",
+          "group": "School-2",
+          "school": "Jefferson Middle",
+          "grade": "3",
+          "busRoute": "Route 17"
+        },
+        {
+          "firstName": "Benjamin",
+          "lastName": "Anderson",
+          "studentId": "1098",
+          "group": "School-3",
+          "school": "Roosevelt High",
+          "grade": "8",
+          "busRoute": "Route 6"
+        },
+        {
+          "firstName": "Evelyn",
+          "lastName": "Anderson",
+          "studentId": "1099",
+          "group": "School-1",
+          "school": "Lincoln Elementary",
+          "grade": "3",
+          "busRoute": "Route 6"
+        }
+      ]
+    },
+    {
+      "sku": "21-2734-CSB",
+      "productNumber": "21-2734",
+      "quantity": 50,
+      "jobName": "Spare UID stickers"
+    }
+  ]
+}
