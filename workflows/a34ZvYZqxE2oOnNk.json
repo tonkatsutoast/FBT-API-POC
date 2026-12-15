@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03T22:34:18.794Z",
+  "updatedAt": "2026-12-11T18:46:55.000Z",
   "createdAt": "2026-11-07T02:04:48.090Z",
   "id": "a34ZvYZqxE2oOnNk",
   "name": "api.auth.gate",
@@ -105,8 +105,8 @@
   "meta": null,
   "nodeGroups": [],
   "pinData": {},
-  "versionId": "6b249b1f-22e2-43a8-99ce-ca24dabf65be",
-  "activeVersionId": "6b249b1f-22e2-43a8-99ce-ca24dabf65be",
+  "versionId": "e658dc35-7a71-4431-84c8-e4a6b20952eb",
+  "activeVersionId": "e658dc35-7a71-4431-84c8-e4a6b20952eb",
   "versionCounter": 15,
   "triggerCount": 0,
   "sourceWorkflowId": null,

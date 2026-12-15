@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08T22:37:24.598Z",
+  "updatedAt": "2026-12-11T18:46:59.000Z",
   "createdAt": "2026-12-02T19:39:11.925Z",
   "id": "mHLMoh9BIVaCpcUr",
   "name": "csv.write_line_item",
@@ -274,8 +274,8 @@
   },
   "nodeGroups": [],
   "pinData": {},
-  "versionId": "26f6328b-5b44-4940-bd13-5de75c51e600",
-  "activeVersionId": "26f6328b-5b44-4940-bd13-5de75c51e600",
+  "versionId": "90e2fb81-a4ca-40ab-b15b-d91eb4e23ed7",
+  "activeVersionId": "90e2fb81-a4ca-40ab-b15b-d91eb4e23ed7",
   "versionCounter": 9,
   "triggerCount": 0,
   "sourceWorkflowId": null,

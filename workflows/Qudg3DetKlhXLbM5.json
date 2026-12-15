@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03T21:57:58.174Z",
+  "updatedAt": "2026-12-11T18:46:47.000Z",
   "createdAt": "2026-12-03T21:57:58.174Z",
   "id": "Qudg3DetKlhXLbM5",
   "name": "ops.error",
@@ -251,8 +251,8 @@
   "meta": null,
   "nodeGroups": [],
   "pinData": {},
-  "versionId": "e5e1db25-6746-4ce1-a731-397d34f8e47f",
-  "activeVersionId": "e5e1db25-6746-4ce1-a731-397d34f8e47f",
+  "versionId": "80310fc5-4bc8-4857-8816-c7341a4c3218",
+  "activeVersionId": "80310fc5-4bc8-4857-8816-c7341a4c3218",
   "versionCounter": 1,
   "triggerCount": 0,
   "sourceWorkflowId": null,

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03T22:34:00.057Z",
+  "updatedAt": "2026-12-11T18:47:03.000Z",
   "createdAt": "2026-11-04T18:59:48.875Z",
   "id": "qGmZ5aGIhbkZ6u4i",
   "name": "api.authorize",
@@ -474,8 +474,8 @@
   },
   "nodeGroups": [],
   "pinData": {},
-  "versionId": "7e56de81-7a4b-4605-9ceb-f8ec9d80bcc3",
-  "activeVersionId": "7e56de81-7a4b-4605-9ceb-f8ec9d80bcc3",
+  "versionId": "0c92bbaa-2c70-4faa-a772-08fe8f24cab8",
+  "activeVersionId": "0c92bbaa-2c70-4faa-a772-08fe8f24cab8",
   "versionCounter": 142,
   "triggerCount": 0,
   "sourceWorkflowId": null,
