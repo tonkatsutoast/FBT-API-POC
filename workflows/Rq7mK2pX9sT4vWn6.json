@@ -1,0 +1,846 @@
+{
+  "updatedAt": "2026-12-22T22:35:09.242Z",
+  "createdAt": "2026-12-22T22:12:58.060Z",
+  "id": "Rq7mK2pX9sT4vWn6",
+  "name": "order.query",
+  "description": "Read-only order lookup for an authenticated customer by customerReferenceNumber or VTiger SalesOrder number.",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "path": "orders/status",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": false
+        }
+      },
+      "id": "fb3377b8-680b-4abf-8c65-1f6e64d8916b",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "2fc46477-24d3-4ab0-9c7d-cbce95f02383"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\n\nreturn [{\n  json: {\n    ...item.json,\n    requestId: `req_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`\n  },\n  binary: item.binary\n}];"
+      },
+      "id": "d8231dae-3caf-40f7-b57e-0f62b0aec7b2",
+      "name": "Request ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const req = $('Request ID').first().json;\nconst requestId = req.requestId;\n\nreturn [{ json: {\n  headers: req.headers ?? {},\n  body: req.body ?? {},\n  query: req.query ?? {},\n  required_scope: 'orders:read',\n  requestId\n} }];"
+      },
+      "id": "b87bce86-0240-4439-a9e9-9a8c53d8fae3",
+      "name": "Set Auth Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a34ZvYZqxE2oOnNk",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a34ZvYZqxE2oOnNk",
+          "cachedResultName": "api.auth.gate"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "6a285796-2e0a-4e7a-91de-f69fc6c48aa2",
+      "name": "Call 'api.auth.gate'",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cb19a0ea-f449-46ec-9667-b5844833923c",
+              "leftValue": "={{ $json.authorized }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "25c3488e-cbb4-4324-9eb2-c5a398fc19dc",
+      "name": "Authorized?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.responseBody }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}"
+        }
+      },
+      "id": "6d33d4c5-08de-47c7-b845-09a343bb0fc3",
+      "name": "Respond Auth Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1104,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "env_config",
+          "mode": "name"
+        },
+        "returnAll": true
+      },
+      "id": "d1b059e4-0fb7-4744-b720-573bd972b7b3",
+      "name": "Load Config",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1104,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const req = $('Request ID').first().json ?? {};\nconst q = req.query ?? {};\nconst requestId = req.requestId ?? null;\nconst customer = $(\"Call 'api.auth.gate'\").first().json.customer ?? {};\nconst rows = $input.all().map(i => i.json ?? {});\nconst cfg = Object.fromEntries(\n  rows.filter(r => r && r.name).map(r => [String(r.name).trim(), String(r.value ?? '').trim()])\n);\n\nconst pick = (key) => {\n  const raw = q[key];\n  const v = Array.isArray(raw) ? raw[0] : raw;\n  return String(v ?? '').trim();\n};\nconst fail = (status, code, message, details = [], retryable = false) => [{\n  json: {\n    ok: false,\n    status,\n    error: { code, message, retryable, requestId, details }\n  }\n}];\n\nconst ref = pick('customerReferenceNumber');\nconst soVariant1 = pick('salesorder_no');\nconst soVariant2 = pick('salesOrderNumber');\nif (soVariant1 && soVariant2 && soVariant1 !== soVariant2) {\n  return fail(422, 'INVALID_QUERY', 'Provide salesorder_no only once.', [\n    { field: 'salesorder_no', issue: 'conflicting_values' }\n  ]);\n}\nconst soNo = soVariant1 || soVariant2;\n\nif (!ref && !soNo) {\n  return fail(422, 'INVALID_QUERY', 'Provide either customerReferenceNumber or salesorder_no.', [\n    { field: 'customerReferenceNumber', issue: 'required_or_salesorder_no' }\n  ]);\n}\nif (ref && soNo) {\n  return fail(422, 'INVALID_QUERY', 'Provide either customerReferenceNumber or salesorder_no, not both.', [\n    { field: 'customerReferenceNumber', issue: 'mutually_exclusive_with_salesorder_no' }\n  ]);\n}\nif (ref) {\n  if (ref.length > 64) {\n    return fail(422, 'INVALID_QUERY', 'customerReferenceNumber must be at most 64 characters.', [\n      { field: 'customerReferenceNumber', issue: 'too_long' }\n    ]);\n  }\n  if (/[\\u0000-\\u001f\\u007f\\\\]/.test(ref)) {\n    return fail(422, 'INVALID_QUERY', 'customerReferenceNumber contains invalid characters.', [\n      { field: 'customerReferenceNumber', issue: 'invalid_characters' }\n    ]);\n  }\n}\nif (soNo && !/^[A-Za-z0-9_-]{1,32}$/.test(soNo)) {\n  return fail(422, 'INVALID_QUERY', 'salesorder_no is not a valid SalesOrder number.', [\n    { field: 'salesorder_no', issue: 'invalid_format' }\n  ]);\n}\n\nconst accountId = String(customer.vtiger_account_id ?? '').trim();\nif (!accountId) {\n  return fail(500, 'CUSTOMER_CONFIG_ERROR', 'Customer account is not configured for order lookup.', []);\n}\nconst base = cfg.vtiger_base_url;\nif (!base) {\n  return fail(503, 'CRM_UNAVAILABLE', 'The CRM is temporarily unavailable. Please retry.', [], true);\n}\n\nconst esc = (s) => String(s).replace(/'/g, \"''\");\nlet query;\nlet lookup_by;\nif (ref) {\n  query = `SELECT id, salesorder_no, sostatus, createdtime FROM SalesOrder WHERE vtiger_purchaseorder = '${esc(ref)}' AND account_id = '${esc(accountId)}';`;\n  lookup_by = 'customerReferenceNumber';\n} else {\n  query = `SELECT id, salesorder_no, sostatus, createdtime FROM SalesOrder WHERE salesorder_no = '${esc(soNo)}' AND account_id = '${esc(accountId)}';`;\n  lookup_by = 'salesorder_no';\n}\n\nreturn [{ json: {\n  ok: true,\n  requestId,\n  account_id: accountId,\n  lookup_by,\n  lookup_value: ref || soNo,\n  vtiger_base_url: base,\n  query\n} }];"
+      },
+      "id": "3e2a6393-432a-4e5c-a0c3-4778045200e0",
+      "name": "Validate Query",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5d6ffaf8-4c72-4b6d-bef9-566c134cb828",
+              "leftValue": "={{ $json.ok === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0cbaa2f1-1641-443d-8d5a-9f399f3e1246",
+      "name": "Query Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1552,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: $json.error } }}",
+        "options": {
+          "responseCode": "={{ $json.status ?? 422 }}"
+        }
+      },
+      "id": "935b5aa8-951a-4b24-8ede-d7a244b923ae",
+      "name": "Respond Invalid Query",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1760,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.vtiger_base_url }}/query",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.query }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "fed8e7e1-3860-442f-9a2d-5c2a58f5efd0",
+      "name": "Lookup SalesOrder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1760,
+        0
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "jLqvj3hkJtbYAjcd",
+          "name": "vtiger API"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json ?? {};\nconst vq = $('Validate Query').first().json ?? {};\nconst requestId = vq.requestId ?? $('Request ID').first().json.requestId ?? null;\n\nlet payload = raw.body !== undefined ? raw.body : raw.data;\nif (typeof payload === 'string') {\n  try { payload = payload.trim() ? JSON.parse(payload) : null; } catch { payload = null; }\n}\n\nconst fail = (message) => [{ json: {\n  ok: false,\n  found: 'error',\n  requestId,\n  error: message\n} }];\n\nif (raw.error) return fail(`VTiger query error: ${raw.error.message ?? raw.error}`);\nif (raw.statusCode !== undefined && raw.statusCode !== 200) {\n  return fail(`VTiger query failed with HTTP ${raw.statusCode}`);\n}\nif (!payload || payload.success !== true) {\n  return fail(`VTiger query rejected: ${JSON.stringify(payload?.error ?? payload)}`);\n}\nif (!Array.isArray(payload.result)) {\n  return fail('VTiger query returned no result array');\n}\n\nconst rows = payload.result.filter(r => r && r.id);\nif (rows.length === 0) {\n  return [{ json: { ok: true, found: 'none', count: 0, requestId, lookup_by: vq.lookup_by ?? null } }];\n}\nif (rows.length > 1) {\n  return [{ json: {\n    ok: true,\n    found: 'many',\n    count: rows.length,\n    //matches: rows.map(r => ({ salesorder_id: r.id ?? null, salesorder_no: r.salesorder_no ?? null })),\n    matches: rows.map(r => ({ salesorder_no: r.salesorder_no ?? null })),\n    requestId,\n    lookup_by: vq.lookup_by ?? null\n  } }];\n}\n\nconst so = rows[0];\nreturn [{ json: {\n  ok: true,\n  found: 'one',\n  count: 1,\n  so_id: so.id,\n  so_no: so.salesorder_no ?? null,\n  requestId,\n  lookup_by: vq.lookup_by ?? null\n} }];"
+      },
+      "id": "6366f0b5-8f91-4ae3-a156-135937b702cd",
+      "name": "Parse Lookup Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1984,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cd054126-341c-4ebc-8d94-a6830811a94a",
+              "leftValue": "={{ $json.ok === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4d1079d0-866a-4f15-9adc-4cf54f2a0e13",
+      "name": "Lookup Succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2208,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: { code: 'CRM_UNAVAILABLE', message: 'The CRM is temporarily unavailable. Please retry.', retryable: true, requestId: $('Request ID').first().json.requestId, details: [] } } }}",
+        "options": {
+          "responseCode": 503,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Retry-After",
+                "value": "3000"
+              }
+            ]
+          }
+        }
+      },
+      "id": "1e6f79c4-6c16-4a1a-9a45-b9c6754b9f06",
+      "name": "Respond CRM Unavailable",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2432,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6de25dd3-e429-4acb-a850-4a177f37a827",
+              "leftValue": "={{ $json.found }}",
+              "rightValue": "one",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "24587a79-2ab0-44d8-9c8d-730a307e7122",
+      "name": "Order Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2432,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "69edb6f7-3e28-42c4-9644-01f3698c4e94",
+              "leftValue": "={{ $json.found }}",
+              "rightValue": "many",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b8308c12-1e10-4617-8aa2-8e9e9ad4564b",
+      "name": "Many Orders?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2640,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: { code: 'MULTIPLE_ORDERS_FOUND', message: 'More than one SalesOrder matches this reference for this account. Query by salesorder_no to select one.', retryable: false, requestId: $('Request ID').first().json.requestId, details: $json.matches ?? [] } } }}",
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "id": "6ee544c4-76d0-4030-91b4-303f8044c6c7",
+      "name": "Respond Multiple Orders",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2880,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: { code: 'ORDER_NOT_FOUND', message: 'No order was found for this account.', retryable: false, requestId: $('Request ID').first().json.requestId, details: [] } } }}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "id": "1ab27616-c9e1-4887-8134-f8785bb7b390",
+      "name": "Respond Not Found",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2880,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Validate Query').first().json.vtiger_base_url }}/retrieve",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "={{ $json.so_id }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "904d55a8-e511-41c4-a162-83ecaaec2733",
+      "name": "Retrieve SalesOrder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2640,
+        -96
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "jLqvj3hkJtbYAjcd",
+          "name": "vtiger API"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json ?? {};\nconst requestId = $('Request ID').first().json.requestId ?? null;\nconst customer = $(\"Call 'api.auth.gate'\").first().json.customer ?? {};\nconst accountId = String(customer.vtiger_account_id ?? '').trim();\n\nlet payload = raw.body !== undefined ? raw.body : raw.data;\nif (typeof payload === 'string') {\n  try { payload = payload.trim() ? JSON.parse(payload) : null; } catch { payload = null; }\n}\n\nconst fail = (status, code, message, details = []) => [{\n  json: {\n    ok: false,\n    status,\n    error: { code, message, retryable: code === 'CRM_UNAVAILABLE', requestId, details }\n  }\n}];\n\nif (raw.error) {\n  return fail(503, 'CRM_UNAVAILABLE', 'The CRM is temporarily unavailable. Please retry.', [\n    { issue: String(raw.error.message ?? raw.error) }\n  ]);\n}\nif (raw.statusCode !== undefined && raw.statusCode !== 200) {\n  return fail(503, 'CRM_UNAVAILABLE', 'The CRM is temporarily unavailable. Please retry.', [\n    { issue: `VTiger retrieve failed with HTTP ${raw.statusCode}` }\n  ]);\n}\nif (!payload || payload.success !== true || !payload.result || typeof payload.result !== 'object') {\n  return fail(503, 'CRM_UNAVAILABLE', 'The CRM returned an invalid response.', []);\n}\n\nconst so = payload.result;\nif (!so.id || !so.salesorder_no) {\n  return fail(503, 'CRM_UNAVAILABLE', 'The CRM returned an incomplete SalesOrder.', []);\n}\nif (String(so.account_id ?? '') !== accountId) {\n  // The query is already scoped to the authenticated account; treat any mismatch as not found.\n  return fail(404, 'ORDER_NOT_FOUND', 'No order was found for this account.', []);\n}\n\nconst clean = (v) => (v === null || v === undefined) ? '' : String(v).trim();\nconst num = (v) => {\n  const n = Number.parseFloat(String(v ?? '').replace(/,/g, ''));\n  return Number.isFinite(n) ? n : 0;\n};\nconst toCents = (v) => Math.round(num(v) * 100 + 1e-9);\nconst money = (cents) => (cents / 100).toFixed(2);\nconst isoUtc = (v) => {\n  const s = clean(v);\n  if (!s) return null;\n  if (/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/.test(s)) return s.replace(' ', 'T') + 'Z';\n  const t = Date.parse(s);\n  return Number.isNaN(t) ? s : new Date(t).toISOString();\n};\n\n// Vtiger Currency ids on this instance. Unknown ids return null rather than guessing.\nconst CURRENCY = { '21x1': 'USD', '21x2': 'CNY', '21x3': 'GBP', '21x4': 'MXN', '21x5': 'CAD' };\nconst currency = CURRENCY[clean(so.currency_id)] ?? null;\n\nconst rawLines = Array.isArray(so.LineItems) ? so.LineItems : [];\nconst lines = rawLines\n  .filter(li => li && String(li.deleted ?? '0') !== '1')\n  .sort((a, b) => num(a.sequence_no) - num(b.sequence_no))\n  .map(li => {\n    const qty = num(li.quantity);\n    const list = num(li.listprice);\n    const discountedRaw = clean(li.discounted_unit_selling_price);\n    const discounted = discountedRaw !== '' ? num(discountedRaw) : list;\n    const unitPrice = (discounted > 0 || list === 0) ? discounted : list;\n    const net = clean(li.netprice) !== '' ? num(li.netprice) : qty * unitPrice;\n    return {\n      product_number: clean(li.product_name) || null,\n      job_name: clean(li.cf_salesorder_jobname) || null,\n      quantity: qty,\n      unit_price: money(toCents(unitPrice)),\n      line_total: money(toCents(net))\n    };\n  });\n\nconst hasPretax = so.pre_tax_total !== null && so.pre_tax_total !== undefined && clean(so.pre_tax_total) !== '';\nconst subtotalCents = toCents(hasPretax ? so.pre_tax_total : so.hdnSubTotal);\nconst hasGrand = so.hdnGrandTotal !== null && so.hdnGrandTotal !== undefined && clean(so.hdnGrandTotal) !== '';\nconst totalCents = hasGrand ? toCents(so.hdnGrandTotal) : subtotalCents;\nconst taxCents = Math.max(0, totalCents - subtotalCents);\n\nconst order = {\n  salesorder_no: clean(so.salesorder_no),\n  customerReferenceNumber: clean(so.vtiger_purchaseorder),\n  created_at: isoUtc(so.createdtime),\n  order_status: clean(so.sostatus),\n  payment_status: clean(so.cf_1311) || null,\n  currency,\n  actual_final_shipment_date: clean(so.cf_835) || null,\n  shipment_tracking: clean(so.cf_1039) || null,\n  tracking_number: clean(so.cf_salesorder_trackingnumber) || null,\n  ship_to: {\n    name: clean(so.cf_salesorder_shiptonamenew),\n    company: clean(so.cf_salesorder_shiptocompanynew),\n    address1: clean(so.ship_street),\n    address2: clean(so.ship_pobox),\n    city: clean(so.ship_city),\n    state: clean(so.ship_state),\n    postcode: clean(so.ship_code),\n    country: clean(so.ship_country),\n    phone: clean(so.cf_1499)\n  },\n  line_items: lines,\n  subtotal_amount: money(subtotalCents),\n  tax_amount: money(taxCents),\n  total_amount: money(totalCents),\n  requestId\n};\n\nreturn [{ json: { ok: true, order } }];"
+      },
+      "id": "580aa927-f269-4059-81cb-7cd9b999f65a",
+      "name": "Parse SalesOrder",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2864,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f86bda40-5b8c-40d6-befe-876d57760724",
+              "leftValue": "={{ $json.ok === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b115f714-541a-4c2e-9422-f8ee31d83bdf",
+      "name": "Parsed OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3088,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.order }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "ac248269-16b4-4555-b3c9-50afe45df223",
+      "name": "Respond Order",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3312,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: $json.error } }}",
+        "options": {
+          "responseCode": "={{ $json.status ?? 503 }}"
+        }
+      },
+      "id": "3e99b894-a97f-4745-8208-dc4c5ae4bdfb",
+      "name": "Respond SalesOrder Failure",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3312,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## order.query\n\nRead-only order lookup for an authenticated customer.\n\n**Webhook:** `GET /webhook/orders/status?customerReferenceNumber=...` or `?salesorder_no=SO...`.\n\nAuth reuses `api.auth.gate` and requires scope `orders:read`. The VTiger query is always scoped to the key's `vtiger_account_id`, so an order belonging to another account is returned as 404.\n\nReturns canonical order JSON: `created_at`, `order_status`, `ship_to`, `line_items`, and `subtotal_amount` / `tax_amount` / `total_amount`.",
+        "height": 320,
+        "width": 460,
+        "color": 5
+      },
+      "id": "897a943f-af0f-462c-93ec-9ade6d458521",
+      "name": "README",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        528,
+        -448
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Request ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request ID": {
+      "main": [
+        [
+          {
+            "node": "Set Auth Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Auth Context": {
+      "main": [
+        [
+          {
+            "node": "Call 'api.auth.gate'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'api.auth.gate'": {
+      "main": [
+        [
+          {
+            "node": "Authorized?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authorized?": {
+      "main": [
+        [
+          {
+            "node": "Load Config",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Auth Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Config": {
+      "main": [
+        [
+          {
+            "node": "Validate Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Query": {
+      "main": [
+        [
+          {
+            "node": "Query Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Valid?": {
+      "main": [
+        [
+          {
+            "node": "Lookup SalesOrder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Invalid Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup SalesOrder": {
+      "main": [
+        [
+          {
+            "node": "Parse Lookup Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parse Lookup Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Lookup Result": {
+      "main": [
+        [
+          {
+            "node": "Lookup Succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Order Found?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond CRM Unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order Found?": {
+      "main": [
+        [
+          {
+            "node": "Retrieve SalesOrder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Many Orders?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Many Orders?": {
+      "main": [
+        [
+          {
+            "node": "Respond Multiple Orders",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve SalesOrder": {
+      "main": [
+        [
+          {
+            "node": "Parse SalesOrder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parse SalesOrder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse SalesOrder": {
+      "main": [
+        [
+          {
+            "node": "Parsed OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsed OK?": {
+      "main": [
+        [
+          {
+            "node": "Respond Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond SalesOrder Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "Qudg3DetKlhXLbM5",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": {
+    "description": "GET /webhook/orders/status — customer order status lookup"
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "700e3aed-50b2-4fa4-b04b-7f2d72cbb0c5",
+  "activeVersionId": "700e3aed-50b2-4fa4-b04b-7f2d72cbb0c5",
+  "versionCounter": 33,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-22T22:12:58.070Z",
+      "createdAt": "2026-12-22T22:12:58.070Z",
+      "role": "workflow:owner",
+      "workflowId": "Rq7mK2pX9sT4vWn6",
+      "projectId": "9gOu1DNGjYVeCAaR",
+      "project": {
+        "updatedAt": "2026-09-30T17:43:09.124Z",
+        "createdAt": "2026-09-30T17:41:53.765Z",
+        "id": "9gOu1DNGjYVeCAaR",
+        "name": "Daniel Shen <daniel@kitetags.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "0493bab2-90ea-40d1-b295-c05f2b6df92c"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version 700e3aed",
+    "description": ""
+  }
+}
